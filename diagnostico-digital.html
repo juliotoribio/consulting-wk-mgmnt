@@ -1,0 +1,2444 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Diagnóstico de Digitalización & Madurez Operativa</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+:root {
+  --primary: #2563eb;
+  --primary-dark: #1d4ed8;
+  --primary-light: #dbeafe;
+  --accent: #8b5cf6;
+  --success: #10b981;
+  --warning: #f59e0b;
+  --danger: #ef4444;
+  --bg: #f8fafc;
+  --card: #ffffff;
+  --text: #1e293b;
+  --text-muted: #64748b;
+  --border: #e2e8f0;
+  --shadow: 0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.06);
+  --shadow-md: 0 4px 6px rgba(0,0,0,.07), 0 2px 4px rgba(0,0,0,.06);
+  --shadow-lg: 0 10px 15px rgba(0,0,0,.08), 0 4px 6px rgba(0,0,0,.05);
+  --radius: 12px;
+  --radius-sm: 8px;
+}
+* { box-sizing:border-box;margin:0;padding:0 }
+body {
+  font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.6;
+  min-height: 100vh;
+}
+
+/* Header */
+.header {
+  background: linear-gradient(135deg, #0f172a 0%, #1e3a5f 50%, #1a1a3e 100%);
+  color: #fff;
+  padding: 24px 32px;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  box-shadow: 0 2px 12px rgba(0,0,0,.15);
+}
+.header-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+.header-logo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.header-icon {
+  width: 40px; height: 40px;
+  background: linear-gradient(135deg, var(--accent), var(--primary));
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px;
+}
+.header h1 { font-size: 1.25rem; font-weight: 700; letter-spacing: -.02em }
+.header .subtitle { font-size: .8rem; opacity: .7; font-weight: 400 }
+
+/* Step Progress */
+.progress-bar {
+  background: rgba(255,255,255,.1);
+  border-radius: 20px;
+  height: 6px;
+  margin-top: 16px;
+  max-width: 1200px;
+  margin-left: auto; margin-right: auto;
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), var(--primary), var(--success));
+  border-radius: 20px;
+  transition: width .4s ease;
+}
+.step-indicators {
+  display: flex;
+  justify-content: space-between;
+  max-width: 1200px;
+  margin: 8px auto 0;
+  padding: 0 20px;
+}
+.step-dot {
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  background: rgba(255,255,255,.15);
+  display: flex; align-items: center; justify-content: center;
+  font-size: .75rem; font-weight: 700;
+  transition: all .3s;
+  cursor: pointer;
+  border: 2px solid transparent;
+}
+.step-dot.active { background: var(--primary); border-color: #fff; transform: scale(1.15); box-shadow: 0 0 16px rgba(37,99,235,.5) }
+.step-dot.done { background: var(--success); border-color: #fff }
+.step-dot span { display: none }
+
+/* Main container */
+.main {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 24px 20px 80px;
+}
+
+/* Step content */
+.step { display: none }
+.step.active { display: block }
+
+/* Cards */
+.card {
+  background: var(--card);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 28px 32px;
+  margin-bottom: 20px;
+}
+.card-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 24px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+.card-header .icon {
+  width: 44px; height: 44px;
+  border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px;
+  flex-shrink: 0;
+}
+.card-header h2 { font-size: 1.15rem; font-weight: 700 }
+.card-header .badge {
+  font-size: .7rem;
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-weight: 600;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+.badge-blue { background: var(--primary-light); color: var(--primary) }
+.badge-purple { background: #ede9fe; color: #7c3aed }
+.badge-green { background: #d1fae5; color: #059669 }
+.badge-amber { background: #fef3c7; color: #d97706 }
+
+/* Form elements */
+.form-group { margin-bottom: 18px }
+.form-group label {
+  display: block;
+  font-size: .85rem;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 6px;
+}
+.form-group .hint {
+  font-size: .75rem;
+  color: var(--text-muted);
+  font-weight: 400;
+}
+input[type="text"],
+input[type="number"],
+input[type="date"],
+textarea,
+select {
+  width: 100%;
+  padding: 10px 14px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: .9rem;
+  font-family: inherit;
+  color: var(--text);
+  background: #fafbfc;
+  transition: all .2s;
+  resize: vertical;
+}
+input:focus, textarea:focus, select:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(37,99,235,.12);
+  background: #fff;
+}
+textarea { min-height: 80px }
+select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%2364748b' d='M6 8L1 3h10z'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 32px }
+
+/* Checkbox & Radio groups */
+.option-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.option-pill {
+  position: relative;
+  cursor: pointer;
+}
+.option-pill input { position: absolute; opacity: 0 }
+.option-pill .pill-label {
+  display: inline-block;
+  padding: 8px 16px;
+  border: 1.5px solid var(--border);
+  border-radius: 20px;
+  font-size: .82rem;
+  font-weight: 500;
+  transition: all .2s;
+  background: #fafbfc;
+}
+.option-pill input:checked + .pill-label {
+  background: var(--primary-light);
+  border-color: var(--primary);
+  color: var(--primary);
+  font-weight: 600;
+}
+.option-pill input:focus + .pill-label { box-shadow: 0 0 0 3px rgba(37,99,235,.12) }
+
+.radio-row { display: flex; gap: 24px; flex-wrap: wrap }
+.radio-item { display: flex; align-items: center; gap: 8px; cursor: pointer }
+.radio-item input[type="radio"] { accent-color: var(--primary) }
+
+/* Tables */
+.table-wrap { overflow-x: auto; margin: 12px 0 }
+table { width: 100%; border-collapse: collapse; font-size: .82rem }
+th { background: #f1f5f9; padding: 10px 12px; text-align: left; font-weight: 600; color: var(--text); font-size: .78rem; text-transform: uppercase; letter-spacing: .03em }
+td { padding: 10px 12px; border-bottom: 1px solid var(--border) }
+td input { width: 100%; padding: 6px 10px; border: 1px solid var(--border); border-radius: 6px; font-size: .8rem }
+tr:hover td { background: #fafbfc }
+
+/* Maturity Sliders */
+.maturity-section {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  gap: 20px;
+}
+.maturity-card {
+  background: var(--card);
+  border-radius: var(--radius);
+  padding: 24px;
+  box-shadow: var(--shadow);
+  border-left: 4px solid var(--primary);
+  transition: all .3s;
+}
+.maturity-card:hover { box-shadow: var(--shadow-md); transform: translateY(-2px) }
+.maturity-card h4 { font-size: 1rem; margin-bottom: 4px }
+.maturity-card .dim-desc { font-size: .78rem; color: var(--text-muted); margin-bottom: 16px }
+
+.slider-container { position: relative; padding: 10px 0 }
+.slider-labels { display: flex; justify-content: space-between; font-size: .7rem; color: var(--text-muted); margin-bottom: 8px }
+.slider-labels span { text-align: center; max-width: 80px; line-height: 1.3 }
+input[type="range"] {
+  -webkit-appearance: none;
+  width: 100%;
+  height: 10px;
+  border-radius: 10px;
+  background: linear-gradient(to right, #ef4444, #f59e0b 25%, #facc15 50%, #34d399 75%, #10b981);
+  outline: none;
+  margin: 8px 0;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  background: #fff;
+  border: 3px solid var(--primary);
+  cursor: pointer;
+  box-shadow: var(--shadow-md);
+  transition: all .2s;
+}
+input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.1); border-color: var(--primary-dark) }
+.maturity-value {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-weight: 700;
+  font-size: .85rem;
+  margin-top: 8px;
+}
+.level-1, .level-2 { background: #fee2e2; color: #dc2626 }
+.level-3 { background: #fef3c7; color: #d97706 }
+.level-4 { background: #d1fae5; color: #059669 }
+.level-5 { background: #dbeafe; color: #2563eb }
+
+/* Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 28px;
+  border: none;
+  border-radius: 10px;
+  font-size: .9rem;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+  transition: all .2s;
+}
+.btn-primary { background: var(--primary); color: #fff; box-shadow: 0 2px 8px rgba(37,99,235,.3) }
+.btn-primary:hover { background: var(--primary-dark); box-shadow: 0 4px 12px rgba(37,99,235,.4); transform: translateY(-1px) }
+.btn-outline { background: #fff; color: var(--primary); border: 1.5px solid var(--primary) }
+.btn-outline:hover { background: var(--primary-light) }
+.btn-success { background: var(--success); color: #fff }
+.btn-success:hover { opacity: .9 }
+.btn-ghost { background: transparent; color: var(--text-muted) }
+.btn-ghost:hover { color: var(--text); background: #f1f5f9 }
+.btn-lg { padding: 14px 36px; font-size: 1rem }
+.btn-group { display: flex; gap: 12px; justify-content: space-between; padding-top: 24px }
+.btn-group-right { justify-content: flex-end }
+
+/* Results / Dashboard */
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 20px;
+}
+.stat-card {
+  background: var(--card);
+  border-radius: var(--radius);
+  padding: 24px;
+  box-shadow: var(--shadow);
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+.stat-card .stat-value {
+  font-size: 3rem;
+  font-weight: 800;
+  line-height: 1;
+  margin: 12px 0;
+}
+.stat-card .stat-label { font-size: .85rem; color: var(--text-muted); font-weight: 500 }
+.stat-card .stat-icon {
+  position: absolute;
+  top: 16px; right: 16px;
+  font-size: 2rem;
+  opacity: .15;
+}
+.level-badge {
+  display: inline-block;
+  padding: 6px 20px;
+  border-radius: 20px;
+  font-weight: 700;
+  font-size: .9rem;
+}
+.chart-container {
+  position: relative;
+  width: 100%;
+  max-width: 450px;
+  margin: 0 auto;
+  height: 350px;
+}
+.chart-container.wide { max-width: 700px; height: 400px }
+
+.gauge-container {
+  position: relative;
+  width: 220px; height: 220px;
+  margin: 0 auto;
+}
+.gauge-svg { transform: rotate(-90deg) }
+.gauge-bg { fill: none; stroke: #e2e8f0; stroke-width: 16 }
+.gauge-fill { fill: none; stroke-width: 16; stroke-linecap: round; transition: stroke-dashoffset 1s ease }
+
+.maturity-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+}
+.maturity-mini {
+  background: var(--card);
+  border-radius: var(--radius-sm);
+  padding: 16px;
+  text-align: center;
+  box-shadow: var(--shadow);
+}
+.maturity-mini .mini-score {
+  font-size: 2rem;
+  font-weight: 800;
+}
+.maturity-mini .mini-label { font-size: .75rem; color: var(--text-muted); margin-top: 4px }
+
+.recommendation-box {
+  background: linear-gradient(135deg, var(--primary-light), #ede9fe);
+  border-radius: var(--radius);
+  padding: 24px 28px;
+  border: 2px solid var(--primary);
+}
+
+/* Animations */
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(20px) }
+  to { opacity: 1; transform: translateY(0) }
+}
+.animate-in { animation: fadeInUp .5s ease forwards }
+.delay-1 { animation-delay: .1s }
+.delay-2 { animation-delay: .2s }
+.delay-3 { animation-delay: .3s }
+
+/* Print */
+@media print {
+  .header, .btn-group, .step-indicators, .progress-bar { display: none !important }
+  .step { display: block !important; page-break-inside: avoid }
+  body { background: #fff }
+  .card { box-shadow: none; border: 1px solid #ddd; break-inside: avoid }
+}
+
+@media (max-width: 768px) {
+  .header { padding: 16px 20px }
+  .header h1 { font-size: 1rem }
+  .card { padding: 20px 16px }
+  .btn { padding: 10px 20px; font-size: .82rem }
+  .maturity-section { grid-template-columns: 1fr }
+  .dashboard-grid { grid-template-columns: 1fr }
+}
+
+/* Modal */
+.modal-overlay {
+  display: none;
+  position: fixed;
+  top:0;left:0;right:0;bottom:0;
+  background: rgba(0,0,0,.5);
+  z-index: 200;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 40px 20px;
+  overflow-y: auto;
+}
+.modal-overlay.open { display: flex }
+.modal {
+  background: #fff;
+  border-radius: var(--radius);
+  width: 100%;
+  max-width: 700px;
+  box-shadow: var(--shadow-lg);
+  animation: fadeInUp .25s ease;
+  overflow: hidden;
+}
+.modal-header {
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #f8fafc;
+}
+.modal-header h3 { font-size: 1.05rem }
+.modal-close {
+  width: 36px;height: 36px;
+  border: none;
+  background: #f1f5f9;
+  border-radius: 50%;
+  cursor: pointer;
+  font-size: 1.2rem;
+  display: flex;align-items:center;justify-content:center;
+  transition: .2s;
+}
+.modal-close:hover { background: #e2e8f0 }
+.modal-body { padding: 24px; max-height: 60vh; overflow-y: auto }
+.modal-footer { padding: 16px 24px; border-top: 1px solid var(--border); display: flex; gap: 8px; justify-content: flex-end }
+
+/* Client list */
+.client-list { display: flex; flex-direction: column; gap: 8px }
+.client-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  transition: .2s;
+  cursor: pointer;
+}
+.client-item:hover { border-color: var(--primary); background: #fafbfc }
+.client-item.selected { border-color: var(--primary); background: var(--primary-light) }
+.client-item-info { flex: 1; min-width: 0 }
+.client-item-info strong { font-size: .9rem; display: block }
+.client-item-info span { font-size: .75rem; color: var(--text-muted) }
+.client-item-actions { display: flex; gap: 4px; flex-shrink: 0 }
+.btn-sm {
+  padding: 6px 12px;
+  font-size: .75rem;
+  border-radius: 6px;
+  border: none;
+  cursor: pointer;
+  font-family: inherit;
+  font-weight: 500;
+  transition: .2s;
+}
+.btn-sm-outline { background: #fff; border: 1px solid var(--border); color: var(--text) }
+.btn-sm-outline:hover { border-color: var(--primary); color: var(--primary) }
+.btn-sm-danger { background: #fee2e2; color: #dc2626 }
+.btn-sm-danger:hover { background: #fecaca }
+.btn-sm-primary { background: var(--primary); color: #fff }
+.btn-sm-primary:hover { background: var(--primary-dark) }
+
+/* Client selector */
+.client-selector {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  border: 2px dashed var(--border);
+  border-radius: var(--radius-sm);
+  background: #fafbfc;
+  margin-bottom: 16px;
+}
+.client-selector.has-client {
+  border-style: solid;
+  border-color: var(--success);
+  background: #f0fdf4;
+}
+.client-selector select {
+  flex: 1;
+  padding: 10px 14px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: .9rem;
+  background: #fff;
+}
+.client-selector .selected-client-name {
+  font-weight: 700;
+  font-size: .95rem;
+  color: var(--text);
+}
+
+/* Toast */
+.toast {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  background: #1e293b;
+  color: #fff;
+  padding: 12px 20px;
+  border-radius: 10px;
+  font-size: .85rem;
+  font-weight: 500;
+  z-index: 300;
+  animation: fadeInUp .3s ease;
+  box-shadow: 0 8px 24px rgba(0,0,0,.2);
+}
+.toast.success { background: #059669 }
+.toast.error { background: #dc2626 }
+
+/* Header actions */
+.header-actions { display: flex; gap: 8px; align-items: center }
+.header-btn {
+  padding: 8px 16px;
+  border: 1px solid rgba(255,255,255,.2);
+  border-radius: 8px;
+  background: rgba(255,255,255,.08);
+  color: #fff;
+  cursor: pointer;
+  font-size: .78rem;
+  font-family: inherit;
+  font-weight: 500;
+  transition: .2s;
+  white-space: nowrap;
+}
+.header-btn:hover { background: rgba(255,255,255,.18) }
+.header-btn.active-btn { background: rgba(255,255,255,.2); border-color: rgba(255,255,255,.4) }
+
+/* Diagnostic history */
+.diag-item {
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  margin-bottom: 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  transition: .2s;
+}
+.diag-item:hover { border-color: var(--primary) }
+.diag-info { flex: 1 }
+.diag-info strong { font-size: .9rem }
+.diag-info div { font-size: .75rem; color: var(--text-muted); margin-top: 2px }
+.diag-actions { display: flex; gap: 4px }
+.empty-state { text-align: center; padding: 40px 20px; color: var(--text-muted) }
+.empty-state .empty-icon { font-size: 3rem; margin-bottom: 12px }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-top">
+    <div class="header-logo">
+      <div class="header-icon">⚡</div>
+      <div>
+        <h1>Diagnóstico de Digitalización</h1>
+        <div class="subtitle">Automatización de Workflow · Índice de Madurez Operativa</div>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="header-btn" onclick="openClientModal()" title="Gestionar clientes">👥 Clientes</button>
+      <button class="header-btn" onclick="openDiagnosticHistory()" title="Ver diagnósticos">📋 Historial</button>
+      <span style="font-size:.8rem;opacity:.6">v2.1 · Free</span>
+    </div>
+  </div>
+  <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+  <div class="step-indicators" id="stepIndicators"></div>
+</div>
+
+<!-- MODAL: Clientes -->
+<div class="modal-overlay" id="clientModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="clientModalTitle">👥 Gestionar Clientes</h3>
+      <button class="modal-close" onclick="closeClientModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="clientFormBlock" style="display:none;margin-bottom:20px;padding:16px;background:#f8fafc;border-radius:var(--radius-sm);border:1px solid var(--border)">
+        <input type="hidden" id="editClientId">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+          <div class="form-group" style="margin-bottom:0">
+            <label>Nombre de la empresa *</label>
+            <input type="text" id="clientName" placeholder="Ej: Acme Corp">
+          </div>
+          <div class="form-group" style="margin-bottom:0">
+            <label>Tipo</label>
+            <select id="clientTipo">
+              <option value="">Seleccionar...</option>
+              <option>Registra</option>
+              <option>Farmavision</option>
+              <option>Ambas</option>
+              <option>Operación común</option>
+              <option>Otro</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin-bottom:0">
+            <label>Rubro / Industria</label>
+            <input type="text" id="clientRubro" placeholder="Ej: Salud, Retail, Logística">
+          </div>
+          <div class="form-group" style="margin-bottom:0">
+            <label>Persona de contacto</label>
+            <input type="text" id="clientContacto" placeholder="Nombre y cargo">
+          </div>
+          <div class="form-group" style="margin-bottom:0">
+            <label>Email</label>
+            <input type="email" id="clientEmail" placeholder="contacto@empresa.com">
+          </div>
+          <div class="form-group" style="margin-bottom:0">
+            <label>Teléfono</label>
+            <input type="text" id="clientTelefono" placeholder="+56 9 ...">
+          </div>
+          <div class="form-group" style="margin-bottom:0;grid-column:1/-1">
+            <label>Notas</label>
+            <textarea id="clientNotas" rows="2" placeholder="Información relevante del cliente..."></textarea>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:12px;justify-content:flex-end">
+          <button class="btn-sm btn-sm-outline" onclick="cancelClientEdit()">Cancelar</button>
+          <button class="btn-sm btn-sm-primary" onclick="saveClient()">💾 Guardar Cliente</button>
+        </div>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+        <span style="font-size:.82rem;color:var(--text-muted)" id="clientCount">0 clientes</span>
+        <button class="btn-sm btn-sm-primary" onclick="showNewClientForm()">+ Nuevo Cliente</button>
+      </div>
+      <div class="client-list" id="clientList"></div>
+      <div class="empty-state" id="clientEmpty">
+        <div class="empty-icon">🏢</div>
+        <div><strong>No hay clientes todavía</strong></div>
+        <div style="font-size:.82rem">Crea tu primer cliente para empezar un diagnóstico</div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline btn-sm" onclick="closeClientModal()">Cerrar</button>
+      <button class="btn btn-primary btn-sm" id="btnSelectClient" style="display:none" onclick="selectClientFromModal()">✅ Seleccionar y continuar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: Historial de Diagnósticos -->
+<div class="modal-overlay" id="diagHistoryModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>📋 Historial de Diagnósticos</h3>
+      <button class="modal-close" onclick="closeDiagnosticHistory()">✕</button>
+    </div>
+    <div class="modal-body" id="diagHistoryList">
+      <div class="empty-state"><div class="empty-icon">📭</div><div><strong>No hay diagnósticos guardados</strong></div></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline btn-sm" onclick="closeDiagnosticHistory()">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<div class="main">
+
+<!-- STEP 0: Encuadre de la Sesión -->
+<section class="step active" data-step="0">
+  <div class="card animate-in">
+    <div class="card-header">
+      <div class="icon" style="background:#fef3c7">🎯</div>
+      <div>
+        <h2>0. Encuadre de la Sesión</h2>
+        <span style="font-size:.78rem;color:var(--text-muted)">≈ 5 min</span>
+      </div>
+      <span class="badge badge-amber">Inicio</span>
+    </div>
+
+    <div class="form-group">
+      <label>Cliente <span class="hint">— Empresa:</span></label>
+      <div class="client-selector" id="clientSelectorBlock">
+        <select id="currentClientSelect" onchange="onClientSelected()">
+          <option value="">-- Seleccionar cliente --</option>
+        </select>
+        <button class="btn-sm btn-sm-outline" onclick="openClientModal()" title="Gestionar clientes">👥</button>
+        <button class="btn-sm btn-sm-primary" onclick="showNewClientForm();openClientModal()">+ Crear</button>
+      </div>
+      <div id="clientDetailInfo" style="display:none;font-size:.8rem;color:var(--text-muted);margin-top:-8px;padding:8px 12px;background:#f0fdf4;border-radius:0 0 var(--radius-sm) var(--radius-sm)">
+        <span id="clientDetailText"></span>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>Fecha</label>
+      <input type="date" id="fechaSesion">
+    </div>
+
+    <div class="form-group">
+      <label>Consultor</label>
+      <input type="text" id="consultor">
+    </div>
+
+    <div class="form-group">
+      <label>Participantes</label>
+      <input type="text" id="participantes" placeholder="Nombres y cargos de los participantes">
+    </div>
+
+    <div class="form-group">
+      <label>Duración</label>
+      <select id="duracion">
+        <option value="60">60 min</option>
+        <option value="45">45 min</option>
+        <option value="90">90 min</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label>Objetivo de la sesión</label>
+      <textarea id="objetivoSesion" placeholder="Entender el negocio, identificar dolores operativos críticos y priorizar un workflow concreto para digitalizar."></textarea>
+    </div>
+
+    <div class="form-group">
+      <label>¿Qué espera obtener el cliente de esta sesión?</label>
+      <textarea id="expectativasCliente"></textarea>
+    </div>
+
+    <div class="form-group">
+      <label>¿Qué NO está incluido en este diagnóstico free?</label>
+      <div class="option-group" id="noIncluye"></div>
+    </div>
+
+    <div class="form-group">
+      <label>Nivel de apertura del cliente</label>
+      <div class="radio-row">
+        <label class="radio-item"><input type="radio" name="apertura" value="Bajo"> Bajo</label>
+        <label class="radio-item"><input type="radio" name="apertura" value="Medio" checked> Medio</label>
+        <label class="radio-item"><input type="radio" name="apertura" value="Alto"> Alto</label>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>Notas</label>
+      <textarea id="notasEncuadre"></textarea>
+    </div>
+  </div>
+</section>
+
+<!-- STEP 1: La Empresa -->
+<section class="step" data-step="1">
+  <div class="card animate-in">
+    <div class="card-header">
+      <div class="icon" style="background:#dbeafe">🏢</div>
+      <div>
+        <h2>1. La Empresa</h2>
+        <span style="font-size:.78rem;color:var(--text-muted)">≈ 10 min</span>
+      </div>
+      <span class="badge badge-blue">Modelo de negocio</span>
+    </div>
+
+    <div class="form-group"><label>1.1 ¿Cómo describiría la empresa en simple?</label><textarea id="descripcionEmpresa"></textarea></div>
+    <div class="form-group"><label>¿Qué vende o qué servicio presta?</label><textarea id="queVende"></textarea></div>
+    <div class="form-group"><label>¿Quiénes son sus principales clientes?</label><textarea id="principalesClientes"></textarea></div>
+
+    <div class="form-group">
+      <label>Tipo de cliente principal</label>
+      <div class="option-group" id="tipoCliente"></div>
+    </div>
+
+    <div class="form-group"><label>Detalle tipo de cliente</label><input type="text" id="detalleTipoCliente"></div>
+
+    <h3 style="margin-top:20px">1.2 Escala actual</h3>
+    <div class="form-group"><label>Volumen aproximado (clientes / transacciones / pedidos / mes)</label><textarea id="volumenOperacion"></textarea></div>
+    <div class="form-group"><label>Tamaño del equipo operativo</label><input type="text" id="tamanoEquipo"></div>
+    <div class="form-group"><label>Sedes, áreas o unidades involucradas</label><textarea id="sedes"></textarea></div>
+
+    <div class="form-group">
+      <label>Nivel de crecimiento actual</label>
+      <div class="option-group" id="nivelCrecimiento"></div>
+    </div>
+
+    <h3 style="margin-top:20px">1.3 Momento del negocio</h3>
+    <div class="form-group"><label>¿Qué está pasando hoy que hace relevante hablar de digitalización?</label><textarea id="momentoNegocio"></textarea></div>
+    <div class="form-group"><label>Plan de la empresa a 1-3 años</label><textarea id="planEmpresa"></textarea></div>
+
+    <div class="form-group">
+      <label>Prioridades estratégicas mencionadas</label>
+      <div class="option-group" id="prioridadesEstrategicas"></div>
+    </div>
+
+    <div class="form-group"><label>Detalle prioridades</label><textarea id="detallePrioridades"></textarea></div>
+  </div>
+</section>
+
+<!-- STEP 2: Procesos Críticos -->
+<section class="step" data-step="2">
+  <div class="card animate-in">
+    <div class="card-header">
+      <div class="icon" style="background:#d1fae5">🔄</div>
+      <div>
+        <h2>2. Procesos Críticos & Workflow</h2>
+        <span style="font-size:.78rem;color:var(--text-muted)">≈ 15 min</span>
+      </div>
+      <span class="badge badge-green">Core</span>
+    </div>
+
+    <div class="form-group">
+      <label>2.1 Procesos críticos (3-5 que mueven el negocio)</label>
+      <div class="table-wrap">
+        <table id="tablaProcesos">
+          <thead><tr><th>#</th><th>Proceso crítico</th><th>Área dueña</th><th>Frecuencia</th><th>Impacto</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <h3 style="margin-top:20px">2.2 Proceso más crítico</h3>
+    <div class="form-group"><label>Proceso seleccionado</label><input type="text" id="procesoSeleccionado"></div>
+    <div class="form-group"><label>¿Por qué es crítico?</label><textarea id="porQueCritico"></textarea></div>
+
+    <div class="form-group">
+      <label>Criterios observados</label>
+      <div class="option-group" id="criteriosObservados"></div>
+    </div>
+    <div class="form-group"><label>Detalle criterios</label><textarea id="detalleCriterios"></textarea></div>
+
+    <h3 style="margin-top:20px">2.3 Caminata end-to-end</h3>
+    <div class="form-group"><label>Nombre del proceso</label><input type="text" id="nombreProcesoE2E"></div>
+    <div class="form-group"><label>Disparador del proceso — ¿Qué lo inicia?</label><textarea id="disparadorProceso"></textarea></div>
+    <div class="form-group"><label>Resultado final esperado — ¿Cuándo se considera terminado?</label><textarea id="resultadoProceso"></textarea></div>
+
+    <div class="form-group">
+      <label>Mapeo del flujo actual</label>
+      <div class="table-wrap">
+        <table id="tablaFlujo">
+          <thead><tr><th>Paso</th><th>Actividad</th><th>Responsable</th><th>Herramienta</th><th>Entrada</th><th>Salida</th><th>Dolor/Fricción</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <h3 style="margin-top:20px">2.4 Señales de fricción</h3>
+    <div class="form-group"><div class="option-group" id="senalesFriccion"></div></div>
+    <div class="form-group"><label>Detalle fricciones</label><textarea id="detalleFricciones"></textarea></div>
+  </div>
+</section>
+
+<!-- STEP 3: Dolores Operativos -->
+<section class="step" data-step="3">
+  <div class="card animate-in">
+    <div class="card-header">
+      <div class="icon" style="background:#fee2e2">🔴</div>
+      <div>
+        <h2>3. Dolores Operativos</h2>
+        <span style="font-size:.78rem;color:var(--text-muted)">≈ 12 min</span>
+      </div>
+      <span class="badge badge-green">Cuantificación</span>
+    </div>
+
+    <h3>3.1 Ranking de dolores</h3>
+    <div class="table-wrap">
+      <table id="tablaDolores">
+        <thead><tr><th>Ranking</th><th>Dolor operativo</th><th>Proceso asociado</th><th>Área afectada</th><th>Severidad (1-5)</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <h3 style="margin-top:20px">3.2 Cuantificación — Dolor #1</h3>
+    <div class="form-group"><label>Descripción del dolor #1</label><textarea id="dolor1Desc"></textarea></div>
+    <div class="form-group"><label>Costo en tiempo (horas/días perdidas por semana o mes)</label><input type="text" id="dolor1Tiempo"></div>
+    <div class="form-group"><label>Costo económico estimado</label><textarea id="dolor1Economico"></textarea></div>
+    <div class="form-group"><label>Costo en riesgo</label><textarea id="dolor1Riesgo"></textarea></div>
+    <div class="form-group"><label>Costo de la inacción (¿qué pasa si no se resuelve en 6-12 meses?)</label><textarea id="dolor1Inaccion"></textarea></div>
+
+    <h3 style="margin-top:20px">Dolor #2</h3>
+    <div class="form-group"><label>Descripción del dolor #2</label><textarea id="dolor2Desc"></textarea></div>
+    <div class="form-group"><label>Costo en tiempo</label><input type="text" id="dolor2Tiempo"></div>
+    <div class="form-group"><label>Costo económico estimado</label><textarea id="dolor2Economico"></textarea></div>
+    <div class="form-group"><label>Costo en riesgo</label><textarea id="dolor2Riesgo"></textarea></div>
+    <div class="form-group"><label>Costo de la inacción</label><textarea id="dolor2Inaccion"></textarea></div>
+
+    <h3 style="margin-top:20px">Dolor #3</h3>
+    <div class="form-group"><label>Descripción del dolor #3</label><textarea id="dolor3Desc"></textarea></div>
+    <div class="form-group"><label>Costo en tiempo</label><input type="text" id="dolor3Tiempo"></div>
+    <div class="form-group"><label>Costo económico estimado</label><textarea id="dolor3Economico"></textarea></div>
+    <div class="form-group"><label>Costo en riesgo</label><textarea id="dolor3Riesgo"></textarea></div>
+    <div class="form-group"><label>Costo de la inacción</label><textarea id="dolor3Inaccion"></textarea></div>
+
+    <div class="form-group"><label>3.3 Frase textual potente del cliente</label><textarea id="fraseTextual" placeholder="Capturar una frase literal del cliente..."></textarea></div>
+  </div>
+</section>
+
+<!-- STEP 4: Workflow a Digitalizar -->
+<section class="step" data-step="4">
+  <div class="card animate-in">
+    <div class="card-header">
+      <div class="icon" style="background:#ede9fe">🤖</div>
+      <div>
+        <h2>4. Workflow a Digitalizar</h2>
+        <span style="font-size:.78rem;color:var(--text-muted)">≈ 10 min</span>
+      </div>
+      <span class="badge badge-purple">Propuesta</span>
+    </div>
+
+    <div class="form-group"><label>4.1 Nombre del workflow recomendado</label><input type="text" id="workflowNombre"></div>
+    <div class="form-group"><label>Proceso al que pertenece</label><input type="text" id="workflowProceso"></div>
+    <div class="form-group"><label>¿Por qué este workflow y no otro?</label><textarea id="workflowPorQue"></textarea></div>
+
+    <h3 style="margin-top:20px">4.2 Delimitación</h3>
+    <div class="form-group"><label>Inicio del workflow</label><input type="text" id="workflowInicio" placeholder="Ej: cliente envía solicitud / llega pedido"></div>
+    <div class="form-group"><label>Fin del workflow</label><input type="text" id="workflowFin" placeholder="Ej: caso cerrado / documento aprobado"></div>
+    <div class="form-group"><label>Áreas involucradas</label><input type="text" id="workflowAreas"></div>
+    <div class="form-group"><label>Usuarios involucrados</label><input type="text" id="workflowUsuarios"></div>
+    <div class="form-group"><label>Volumen aproximado (casos por día/semana/mes)</label><input type="text" id="workflowVolumen"></div>
+
+    <h3 style="margin-top:20px">4.3 Estado actual vs. estado deseado</h3>
+    <div class="table-wrap">
+      <table id="tablaEstadoDeseado">
+        <thead><tr><th>Elemento</th><th>Hoy</th><th>Estado deseado</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <h3 style="margin-top:20px">4.4 Potencial de digitalización</h3>
+    <div class="form-group"><div class="option-group" id="potencialDigitalizacion"></div></div>
+    <div class="form-group"><label>Detalle potencial</label><textarea id="detallePotencial"></textarea></div>
+  </div>
+</section>
+
+<!-- STEP 5: Cierre y Contexto -->
+<section class="step" data-step="5">
+  <div class="card animate-in">
+    <div class="card-header">
+      <div class="icon" style="background:#dbeafe">📋</div>
+      <div>
+        <h2>5. Cierre y Contexto</h2>
+        <span style="font-size:.78rem;color:var(--text-muted)">≈ 8 min</span>
+      </div>
+      <span class="badge badge-blue">Decisión</span>
+    </div>
+
+    <h3>5.1 Stack tecnológico</h3>
+    <div class="form-group">
+      <label>Herramientas actuales usadas en la operación</label>
+      <div class="option-group" id="stackTecnologico"></div>
+    </div>
+    <div class="form-group"><label>Detalle stack</label><textarea id="detalleStack"></textarea></div>
+    <div class="form-group"><label>Sistemas clave mencionados</label><textarea id="sistemasClave"></textarea></div>
+    <div class="form-group">
+      <label>¿Los sistemas se integran entre sí?</label>
+      <div class="radio-row">
+        <label class="radio-item"><input type="radio" name="integracion" value="Sí"> Sí</label>
+        <label class="radio-item"><input type="radio" name="integracion" value="No"> No</label>
+        <label class="radio-item"><input type="radio" name="integracion" value="Parcialmente" checked> Parcialmente</label>
+        <label class="radio-item"><input type="radio" name="integracion" value="No sabe"> No sabe</label>
+      </div>
+    </div>
+
+    <h3 style="margin-top:20px">5.2 Sponsor y decisión</h3>
+    <div class="form-group"><label>¿Quién sería el sponsor del proyecto? (nombre / cargo)</label><input type="text" id="sponsor"></div>
+    <div class="form-group"><label>¿Quién decide presupuesto? (nombre / cargo)</label><input type="text" id="decidePresupuesto"></div>
+    <div class="form-group"><label>¿Qué áreas deberían participar en una fase pagada?</label><input type="text" id="areasFasePagada"></div>
+
+    <h3 style="margin-top:20px">5.3 Presupuesto y timing</h3>
+    <div class="form-group">
+      <label>¿Existe presupuesto asignado?</label>
+      <div class="radio-row">
+        <label class="radio-item"><input type="radio" name="presupuesto" value="Sí"> Sí</label>
+        <label class="radio-item"><input type="radio" name="presupuesto" value="No"> No</label>
+        <label class="radio-item"><input type="radio" name="presupuesto" value="En evaluación"> En evaluación</label>
+        <label class="radio-item"><input type="radio" name="presupuesto" value="No lo mencionó" checked> No lo mencionó</label>
+      </div>
+    </div>
+    <div class="form-group"><label>Rango o referencia presupuestal mencionada</label><input type="text" id="rangoPresupuestal"></div>
+    <div class="form-group">
+      <label>Timing esperado</label>
+      <div class="radio-row">
+        <label class="radio-item"><input type="radio" name="timing" value="Inmediato"> Inmediato</label>
+        <label class="radio-item"><input type="radio" name="timing" value="1 mes"> 1 mes</label>
+        <label class="radio-item"><input type="radio" name="timing" value="3 meses" checked> 3 meses</label>
+        <label class="radio-item"><input type="radio" name="timing" value="6 meses"> 6 meses</label>
+        <label class="radio-item"><input type="radio" name="timing" value="Sin urgencia clara"> Sin urgencia clara</label>
+      </div>
+    </div>
+
+    <h3 style="margin-top:20px">5.4 Siguiente paso</h3>
+    <div class="form-group">
+      <label>Nivel de interés percibido</label>
+      <div class="radio-row">
+        <label class="radio-item"><input type="radio" name="interes" value="Bajo"> Bajo</label>
+        <label class="radio-item"><input type="radio" name="interes" value="Medio"> Medio</label>
+        <label class="radio-item"><input type="radio" name="interes" value="Alto" checked> Alto</label>
+        <label class="radio-item"><input type="radio" name="interes" value="Muy alto"> Muy alto</label>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Siguiente paso acordado</label>
+      <div class="option-group" id="siguientePaso"></div>
+    </div>
+    <div class="form-group"><label>Fecha tentativa</label><input type="date" id="fechaSiguientePaso"></div>
+    <div class="form-group"><label>Notas adicionales cierre</label><textarea id="notasCierre"></textarea></div>
+  </div>
+</section>
+
+<!-- STEP 6: MAPA DE MADUREZ OPERATIVA -->
+<section class="step" data-step="6">
+  <div class="card animate-in">
+    <div class="card-header">
+      <div class="icon" style="background:linear-gradient(135deg, var(--accent), var(--primary));color:#fff">📊</div>
+      <div>
+        <h2>7. Mapa de Madurez Operativa</h2>
+        <span style="font-size:.78rem;color:var(--text-muted)">Califica cada dimensión del 1 al 5</span>
+      </div>
+      <span class="badge badge-purple">Índice</span>
+    </div>
+
+    <p style="font-size:.85rem;color:var(--text-muted);margin-bottom:20px">
+      Evalúa cada dimensión arrastrando el slider. La puntuación determina el nivel de madurez operativa de la organización.
+    </p>
+
+    <div class="maturity-section" id="maturitySection">
+      <!-- Filled by JS -->
+    </div>
+
+    <div style="text-align:center;margin-top:32px;padding:20px;background:#f8fafc;border-radius:var(--radius)">
+      <div style="font-size:.85rem;color:var(--text-muted);margin-bottom:8px">Promedio de Madurez</div>
+      <div style="font-size:3.5rem;font-weight:800;color:var(--primary)" id="promedioMadurezLive">3.0</div>
+      <div id="nivelResultanteLive" style="margin-top:4px;font-weight:600;color:var(--text-muted)">Nivel 3 — Operación parcialmente estructurada</div>
+    </div>
+  </div>
+</section>
+
+<!-- STEP 7: RESULTADOS / DASHBOARD -->
+<section class="step" data-step="7">
+  <div class="card animate-in">
+    <div class="card-header">
+      <div class="icon" style="background:linear-gradient(135deg, var(--success), #059669);color:#fff">📈</div>
+      <div>
+        <h2>Dashboard de Madurez Operativa</h2>
+        <span style="font-size:.78rem;color:var(--text-muted)">Resultado visual del diagnóstico</span>
+      </div>
+      <span class="badge badge-green">Resultados</span>
+    </div>
+
+    <!-- Overview cards -->
+    <div class="dashboard-grid" style="margin-bottom:28px">
+      <div class="stat-card animate-in">
+        <div class="stat-icon">🎯</div>
+        <div class="stat-label">Índice de Madurez</div>
+        <div class="stat-value" id="indiceMadurezFinal">3.0</div>
+        <div id="nivelBadgeFinal"></div>
+      </div>
+      <div class="stat-card animate-in delay-1">
+        <div class="stat-icon">📊</div>
+        <div class="stat-label">Dimensiones evaluadas</div>
+        <div class="stat-value">6</div>
+        <div style="font-size:.82rem;color:var(--text-muted)">Procesos · Datos · Tecnología<br>Automatización · Reportería · Gobernanza</div>
+      </div>
+      <div class="stat-card animate-in delay-2">
+        <div class="stat-icon">⚡</div>
+        <div class="stat-label">Potencial de mejora</div>
+        <div class="stat-value" id="potencialMejora">40%</div>
+        <div style="font-size:.82rem;color:var(--text-muted)">Brecha hacia Nivel 5</div>
+      </div>
+    </div>
+
+    <!-- Radar chart + Bar chart side by side -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start" class="dashboard-grid">
+      <div>
+        <h3 style="margin-bottom:16px;font-size:.95rem">Perfil de Madurez</h3>
+        <div class="chart-container">
+          <canvas id="radarChart"></canvas>
+        </div>
+      </div>
+      <div>
+        <h3 style="margin-bottom:16px;font-size:.95rem">Puntuación por Dimensión</h3>
+        <div class="chart-container wide">
+          <canvas id="barChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mini score cards -->
+    <h3 style="margin-top:28px;margin-bottom:16px;font-size:.95rem">Desglose por Dimensión</h3>
+    <div class="maturity-grid" id="maturityMiniCards"></div>
+
+    <!-- Recommendation -->
+    <div class="recommendation-box animate-in delay-2" style="margin-top:28px" id="recommendationBox">
+      <h3 style="margin-bottom:8px">Recomendación</h3>
+      <p id="recommendationText" style="font-size:.9rem"></p>
+    </div>
+
+    <!-- Roadmap suggestion -->
+    <div style="margin-top:28px" id="roadmapSuggestion"></div>
+  </div>
+
+  <div class="btn-group" style="justify-content:center;gap:16px;flex-wrap:wrap">
+    <button class="btn btn-outline" onclick="window.print()">🖨️ Imprimir / Guardar PDF</button>
+    <button class="btn btn-success btn-lg" id="btnExportar" onclick="exportarDatos()">📥 Exportar datos del diagnóstico</button>
+  </div>
+</section>
+
+<!-- Navigation Buttons -->
+<div class="btn-group" id="navButtons" style="padding-top:0">
+  <button class="btn btn-ghost" id="btnPrev" onclick="prevStep()">← Anterior</button>
+  <div style="display:flex;gap:8px">
+    <button class="btn btn-outline" id="btnSave" onclick="guardarProgreso()" style="font-size:.82rem">💾 Guardar</button>
+    <button class="btn btn-primary" id="btnNext" onclick="nextStep()">Siguiente →</button>
+  </div>
+</div>
+
+</div>
+
+<script>
+// ============================================================
+// INDEXEDDB DATABASE
+// ============================================================
+
+const DB_NAME = 'DiagnosticoDigitalDB';
+const DB_VERSION = 1;
+let db = null;
+
+function openDB() {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(DB_NAME, DB_VERSION);
+    request.onupgradeneeded = (e) => {
+      const database = e.target.result;
+      if (!database.objectStoreNames.contains('clients')) {
+        const clientStore = database.createObjectStore('clients', { keyPath: 'id', autoIncrement: true });
+        clientStore.createIndex('name', 'name', { unique: false });
+        clientStore.createIndex('createdAt', 'createdAt', { unique: false });
+      }
+      if (!database.objectStoreNames.contains('diagnostics')) {
+        const diagStore = database.createObjectStore('diagnostics', { keyPath: 'id', autoIncrement: true });
+        diagStore.createIndex('clientId', 'clientId', { unique: false });
+        diagStore.createIndex('createdAt', 'createdAt', { unique: false });
+        diagStore.createIndex('clientName', 'clientName', { unique: false });
+      }
+    };
+    request.onsuccess = (e) => { db = e.target.result; resolve(db); };
+    request.onerror = (e) => { console.error('IndexedDB error:', e); reject(e); };
+  });
+}
+
+// --- Client CRUD ---
+function addClient(clientData) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('clients', 'readwrite');
+    const store = tx.objectStore('clients');
+    const record = { ...clientData, createdAt: new Date().toISOString() };
+    const request = store.add(record);
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = (e) => reject(e);
+  });
+}
+
+function updateClient(id, clientData) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('clients', 'readwrite');
+    const store = tx.objectStore('clients');
+    const request = store.get(id);
+    request.onsuccess = () => {
+      const record = { ...request.result, ...clientData, id };
+      store.put(record).onsuccess = () => resolve(id);
+    };
+    request.onerror = (e) => reject(e);
+  });
+}
+
+function deleteClient(id) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('clients', 'readwrite');
+    tx.objectStore('clients').delete(id);
+    tx.oncomplete = () => resolve();
+    tx.onerror = (e) => reject(e);
+  });
+}
+
+function getAllClients() {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('clients', 'readonly');
+    const store = tx.objectStore('clients');
+    const request = store.getAll();
+    request.onsuccess = () => resolve(request.result || []);
+    request.onerror = (e) => reject(e);
+  });
+}
+
+function getClient(id) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('clients', 'readonly');
+    const request = tx.objectStore('clients').get(id);
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = (e) => reject(e);
+  });
+}
+
+// --- Diagnostic CRUD ---
+function saveDiagnostic(diagData) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('diagnostics', 'readwrite');
+    const store = tx.objectStore('diagnostics');
+    const record = { ...diagData, createdAt: new Date().toISOString() };
+    const request = store.add(record);
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = (e) => reject(e);
+  });
+}
+
+function getAllDiagnostics() {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('diagnostics', 'readonly');
+    const store = tx.objectStore('diagnostics');
+    const request = store.getAll();
+    request.onsuccess = () => resolve(request.result || []);
+    request.onerror = (e) => reject(e);
+  });
+}
+
+function getDiagnostic(id) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('diagnostics', 'readonly');
+    const request = tx.objectStore('diagnostics').get(id);
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = (e) => reject(e);
+  });
+}
+
+function deleteDiagnostic(id) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('diagnostics', 'readwrite');
+    tx.objectStore('diagnostics').delete(id);
+    tx.oncomplete = () => resolve();
+    tx.onerror = (e) => reject(e);
+  });
+}
+
+// --- Current Session State ---
+let currentClientId = null;
+let currentClientData = null;
+let currentDiagnosticId = null;
+
+// ============================================================
+// CONFIGURATION & DATA
+// ============================================================
+
+const TOTAL_STEPS = 8;
+const STEP_LABELS = ['Encuadre', 'Empresa', 'Procesos', 'Dolores', 'Workflow', 'Cierre', 'Madurez', 'Resultados'];
+
+const maturityDimensions = [
+  {
+    id: 'procesos',
+    name: 'Procesos',
+    icon: '🔄',
+    desc: 'Definición y estandarización',
+    level1: 'Informales / dependen de personas',
+    level3: 'Parcialmente definidos',
+    level5: 'Estandarizados y medidos'
+  },
+  {
+    id: 'datos',
+    name: 'Datos',
+    icon: '💾',
+    desc: 'Centralización y confiabilidad',
+    level1: 'Dispersos / manuales',
+    level3: 'Centralizados parcialmente',
+    level5: 'Datos confiables y trazables'
+  },
+  {
+    id: 'tecnologia',
+    name: 'Tecnología',
+    icon: '💻',
+    desc: 'Integración de sistemas',
+    level1: 'Herramientas aisladas',
+    level3: 'Algunas integraciones',
+    level5: 'Ecosistema integrado'
+  },
+  {
+    id: 'automatizacion',
+    name: 'Automatización',
+    icon: '🤖',
+    desc: 'Automatización de flujos',
+    level1: 'Casi inexistente',
+    level3: 'Automatizaciones puntuales',
+    level5: 'Flujos automatizados end-to-end'
+  },
+  {
+    id: 'reporteria',
+    name: 'Reportería',
+    icon: '📈',
+    desc: 'Visibilidad y reporting',
+    level1: 'Manual / reactiva',
+    level3: 'Reportes periódicos',
+    level5: 'Dashboards en tiempo real'
+  },
+  {
+    id: 'gobernanza',
+    name: 'Gobernanza',
+    icon: '⚖️',
+    desc: 'Roles, SLAs y decisiones',
+    level1: 'Sin dueño claro',
+    level3: 'Responsables parciales',
+    level5: 'Roles, SLAs y decisiones claras'
+  }
+];
+
+const nivelLabels = [
+  'Nivel 1 — Operación manual/reactiva',
+  'Nivel 2 — Operación digital básica',
+  'Nivel 3 — Operación parcialmente estructurada',
+  'Nivel 4 — Operación integrada y medible',
+  'Nivel 5 — Operación automatizada y escalable'
+];
+
+const nivelColors = ['#ef4444', '#f59e0b', '#facc15', '#34d399', '#10b981'];
+const nivelBgColors = ['#fee2e2', '#fef3c7', '#fef9c3', '#d1fae5', '#d1fae5'];
+
+const optionSets = {
+  clienteEmpresa: ['Registra', 'Farmavision', 'Ambas', 'Operación común'],
+  noIncluye: [
+    'No incluye diseño técnico detallado',
+    'No incluye implementación',
+    'No incluye cotización final cerrada',
+    'No incluye análisis profundo de todos los procesos',
+    'Sí incluye identificación de oportunidades y workflow priorizado'
+  ],
+  tipoCliente: ['B2B', 'B2C', 'B2B2C', 'Gobierno / Institucional', 'Otro'],
+  nivelCrecimiento: ['Estable', 'Creciendo', 'Saturado operativamente', 'En reestructuración', 'En expansión agresiva'],
+  prioridadesEstrategicas: [
+    'Crecer ventas', 'Reducir costos', 'Mejorar control', 'Reducir errores',
+    'Mejorar experiencia del cliente', 'Escalar operación', 'Integrar áreas / sistemas',
+    'Mejorar reporting', 'Cumplimiento / riesgo', 'Otro'
+  ],
+  criteriosObservados: [
+    'Alto volumen', 'Alto costo operativo', 'Alto riesgo de error',
+    'Impacta directamente al cliente', 'Impacta ingresos', 'Impacta cobranza / caja',
+    'Depende de muchas personas', 'Tiene muchos pasos manuales',
+    'Tiene baja visibilidad', 'Otro'
+  ],
+  senalesFriccion: [
+    'Doble digitación', 'Uso excesivo de Excel', 'Información por WhatsApp',
+    'Aprobaciones manuales', 'Correos repetitivos', 'Falta de trazabilidad',
+    'Errores frecuentes', 'Demoras por dependencia de personas',
+    'Reportes manuales', 'Sistemas no integrados', 'Datos incompletos',
+    'Reprocesos', 'Cliente pregunta por estado y nadie sabe',
+    'Dependencia de una persona clave', 'Otro'
+  ],
+  potencialDigitalizacion: [
+    'Formulario digital', 'Base de datos centralizada', 'Automatización de aprobaciones',
+    'Alertas automáticas', 'Dashboard de seguimiento', 'Integración entre sistemas',
+    'Bot interno', 'Bot para clientes', 'OCR / lectura automática de documentos',
+    'Generación automática de reportes', 'Notificaciones por correo / WhatsApp',
+    'Control de SLA', 'Otro'
+  ],
+  stackTecnologico: [
+    'Excel / Google Sheets', 'ERP', 'CRM', 'Sistema propio',
+    'WhatsApp', 'Correo', 'Power BI / Looker / Tableau',
+    'Formularios', 'Base de datos', 'Otro'
+  ],
+  siguientePaso: [
+    'Enviar resumen diagnóstico', 'Enviar propuesta pagada', 'Agendar sesión técnica',
+    'Reunión con sponsor', 'Solicitar información adicional', 'Otro'
+  ]
+};
+
+const estadoDeseadoElements = [
+  'Captura de información', 'Validaciones', 'Aprobaciones',
+  'Comunicación interna', 'Comunicación con cliente', 'Reportería', 'Trazabilidad'
+];
+
+// ============================================================
+// RENDER OPTION PILLS
+// ============================================================
+
+function renderOptionPills(containerId, options, name) {
+  const container = document.getElementById(containerId);
+  if (!container) return;
+  container.innerHTML = options.map((opt, i) => `
+    <label class="option-pill">
+      <input type="checkbox" name="${name}" value="${opt}">
+      <span class="pill-label">${opt}</span>
+    </label>
+  `).join('');
+}
+
+function renderRadioOptions(containerId, options, name, defaultVal) {
+  const container = document.getElementById(containerId);
+  if (!container) return;
+  container.innerHTML = options.map(opt => `
+    <label class="radio-item">
+      <input type="radio" name="${name}" value="${opt}" ${opt === defaultVal ? 'checked' : ''}>
+      ${opt}
+    </label>
+  `).join('');
+}
+
+// ============================================================
+// BUILD TABLES
+// ============================================================
+
+function buildProcessTable() {
+  const tbody = document.querySelector('#tablaProcesos tbody');
+  for (let i = 1; i <= 5; i++) {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${i}</td>
+      <td><input type="text" data-field="procesoCritico${i}" placeholder="Nombre del proceso"></td>
+      <td><input type="text" data-field="areaDuenia${i}" placeholder="Área"></td>
+      <td><input type="text" data-field="frecuencia${i}" placeholder="Frecuencia"></td>
+      <td><input type="text" data-field="impacto${i}" placeholder="Impacto"></td>
+    `;
+    tbody.appendChild(tr);
+  }
+}
+
+function buildFlujoTable() {
+  const tbody = document.querySelector('#tablaFlujo tbody');
+  for (let i = 1; i <= 7; i++) {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${i}</td>
+      <td><input type="text" data-field="flujoActividad${i}" placeholder="Actividad"></td>
+      <td><input type="text" data-field="flujoResponsable${i}" placeholder="Responsable"></td>
+      <td><input type="text" data-field="flujoHerramienta${i}" placeholder="Herramienta"></td>
+      <td><input type="text" data-field="flujoEntrada${i}" placeholder="Entrada"></td>
+      <td><input type="text" data-field="flujoSalida${i}" placeholder="Salida"></td>
+      <td><input type="text" data-field="flujoDolor${i}" placeholder="Dolor/Fricción"></td>
+    `;
+    tbody.appendChild(tr);
+  }
+}
+
+function buildDoloresTable() {
+  const tbody = document.querySelector('#tablaDolores tbody');
+  for (let i = 1; i <= 3; i++) {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${i}</td>
+      <td><input type="text" data-field="dolorRank${i}" placeholder="Dolor operativo"></td>
+      <td><input type="text" data-field="dolorProc${i}" placeholder="Proceso asociado"></td>
+      <td><input type="text" data-field="dolorArea${i}" placeholder="Área afectada"></td>
+      <td><input type="number" data-field="dolorSev${i}" min="1" max="5" value="3" style="width:70px;text-align:center"></td>
+    `;
+    tbody.appendChild(tr);
+  }
+}
+
+function buildEstadoDeseadoTable() {
+  const tbody = document.querySelector('#tablaEstadoDeseado tbody');
+  estadoDeseadoElements.forEach((el, i) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td style="font-weight:600">${el}</td>
+      <td><input type="text" data-field="edHoy${i}" placeholder="Hoy..."></td>
+      <td><input type="text" data-field="edDeseado${i}" placeholder="Estado deseado..."></td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+// ============================================================
+// BUILD MATURITY SLIDERS
+// ============================================================
+
+function buildMaturitySection() {
+  const container = document.getElementById('maturitySection');
+  container.innerHTML = maturityDimensions.map((dim, idx) => `
+    <div class="maturity-card" style="border-left-color: ${['#ef4444','#f59e0b','#3b82f6','#8b5cf6','#10b981','#f97316'][idx]}">
+      <h4>${dim.icon} ${dim.name}</h4>
+      <div class="dim-desc">${dim.desc}</div>
+      <div class="slider-labels">
+        <span>Nivel 1<br>${dim.level1}</span>
+        <span>Nivel 3<br>${dim.level3}</span>
+        <span>Nivel 5<br>${dim.level5}</span>
+      </div>
+      <div class="slider-container">
+        <input type="range" min="1" max="5" value="3" step="1"
+          class="maturity-slider" data-dim="${dim.id}"
+          oninput="updateMaturitySlider(this)">
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between">
+        <span class="maturity-value" id="mv-${dim.id}">3 — Nivel 3</span>
+        <span style="font-size:.75rem;color:var(--text-muted)">Puntaje: <strong id="score-${dim.id}">3</strong>/5</span>
+      </div>
+    </div>
+  `).join('');
+}
+
+function updateMaturitySlider(slider) {
+  const val = parseInt(slider.value);
+  const dim = slider.dataset.dim;
+  const mv = document.getElementById(`mv-${dim}`);
+  const score = document.getElementById(`score-${dim}`);
+
+  mv.textContent = `${val} — Nivel ${val}`;
+  mv.className = 'maturity-value';
+  if (val <= 2) mv.classList.add('level-1');
+  else if (val === 3) mv.classList.add('level-3');
+  else if (val === 4) mv.classList.add('level-4');
+  else mv.classList.add('level-5');
+
+  score.textContent = val;
+
+  updateLiveAverage();
+  dashboardBuilt = false; // Force dashboard rebuild on next visit
+  updateDashboardIfVisible();
+}
+
+function updateDashboardIfVisible() {
+  if (currentStep === TOTAL_STEPS - 1 && !dashboardBuilt) {
+    buildDashboard();
+    dashboardBuilt = true;
+  }
+}
+
+function updateLiveAverage() {
+  const sliders = document.querySelectorAll('.maturity-slider');
+  let sum = 0;
+  sliders.forEach(s => sum += parseInt(s.value));
+  const avg = (sum / sliders.length).toFixed(1);
+  const avgRounded = Math.round(sum / sliders.length);
+  const nivelIdx = Math.min(Math.max(Math.round(avg) - 1, 0), 4);
+
+  document.getElementById('promedioMadurezLive').textContent = avg;
+  const nivelLive = document.getElementById('nivelResultanteLive');
+  nivelLive.textContent = nivelLabels[nivelIdx];
+  nivelLive.style.color = nivelColors[nivelIdx];
+}
+
+// ============================================================
+// STEP NAVIGATION
+// ============================================================
+
+let currentStep = 0;
+
+function buildStepIndicators() {
+  const container = document.getElementById('stepIndicators');
+  container.innerHTML = STEP_LABELS.map((label, i) =>
+    `<div class="step-dot" data-step="${i}" onclick="goToStep(${i})" title="${label}">${i+1}</div>`
+  ).join('');
+}
+
+function updateStepUI() {
+  document.querySelectorAll('.step').forEach((s, i) => {
+    s.classList.toggle('active', i === currentStep);
+  });
+
+  const dots = document.querySelectorAll('.step-dot');
+  dots.forEach((d, i) => {
+    d.classList.remove('active', 'done');
+    if (i === currentStep) d.classList.add('active');
+    else if (i < currentStep) d.classList.add('done');
+  });
+
+  const progress = ((currentStep / (TOTAL_STEPS - 1)) * 100);
+  document.getElementById('progressFill').style.width = progress + '%';
+
+  // Nav buttons
+  const btnPrev = document.getElementById('btnPrev');
+  const btnNext = document.getElementById('btnNext');
+  const navButtons = document.getElementById('navButtons');
+
+  if (currentStep === TOTAL_STEPS - 1) {
+    // Results page - hide nav buttons
+    navButtons.style.display = 'none';
+  } else {
+    navButtons.style.display = 'flex';
+    btnPrev.style.visibility = currentStep === 0 ? 'hidden' : 'visible';
+    if (currentStep === TOTAL_STEPS - 2) {
+      btnNext.textContent = 'Ver Resultados →';
+    } else {
+      btnNext.textContent = 'Siguiente →';
+    }
+  }
+
+  // Auto-scroll to top
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function nextStep() {
+  if (currentStep < TOTAL_STEPS - 1) {
+    currentStep++;
+    // If we just arrived at results step, build dashboard
+    if (currentStep === TOTAL_STEPS - 1) {
+      updateDashboardIfVisible();
+    }
+    updateStepUI();
+  }
+}
+
+function prevStep() {
+  if (currentStep > 0) {
+    currentStep--;
+    updateStepUI();
+  }
+}
+
+function goToStep(idx) {
+  currentStep = idx;
+  if (currentStep === TOTAL_STEPS - 1) {
+    updateDashboardIfVisible();
+  }
+  updateStepUI();
+}
+
+// ============================================================
+// DASHBOARD RENDERING
+// ============================================================
+
+let radarChartInstance = null;
+let barChartInstance = null;
+let dashboardBuilt = false;
+
+function updateDashboardIfVisible() {
+  if (currentStep === TOTAL_STEPS - 1 && !dashboardBuilt) {
+    buildDashboard();
+    dashboardBuilt = true;
+  }
+}
+
+function getMaturityScores() {
+  const sliders = document.querySelectorAll('.maturity-slider');
+  const scores = {};
+  let sum = 0;
+  sliders.forEach(s => {
+    scores[s.dataset.dim] = parseInt(s.value);
+    sum += parseInt(s.value);
+  });
+  const avg = (sum / Object.keys(scores).length).toFixed(1);
+  const nivelIdx = Math.min(Math.max(Math.round(parseFloat(avg)) - 1, 0), 4);
+  return { scores, avg: parseFloat(avg), nivelIdx };
+}
+
+function buildDashboard() {
+  const { scores, avg, nivelIdx } = getMaturityScores();
+
+  // Overall score
+  document.getElementById('indiceMadurezFinal').textContent = avg.toFixed(1);
+  document.getElementById('indiceMadurezFinal').style.color = nivelColors[nivelIdx];
+
+  const nivelBadge = document.getElementById('nivelBadgeFinal');
+  nivelBadge.innerHTML = `<span class="level-badge" style="background:${nivelBgColors[nivelIdx]};color:${nivelColors[nivelIdx]}">${nivelLabels[nivelIdx]}</span>`;
+
+  // Potencial de mejora
+  const potencial = Math.round((1 - (avg - 1) / 4) * 100);
+  document.getElementById('potencialMejora').textContent = potencial + '%';
+
+  // Radar chart
+  const radarCtx = document.getElementById('radarChart').getContext('2d');
+  if (radarChartInstance) radarChartInstance.destroy();
+
+  const dimNames = maturityDimensions.map(d => d.name);
+  const dimScores = maturityDimensions.map(d => scores[d.id]);
+
+  radarChartInstance = new Chart(radarCtx, {
+    type: 'radar',
+    data: {
+      labels: dimNames,
+      datasets: [{
+        label: 'Madurez Actual',
+        data: dimScores,
+        backgroundColor: 'rgba(37, 99, 235, 0.15)',
+        borderColor: '#2563eb',
+        borderWidth: 2.5,
+        pointBackgroundColor: dimScores.map(s => nivelColors[Math.min(s - 1, 4)]),
+        pointBorderColor: '#fff',
+        pointBorderWidth: 2,
+        pointRadius: 6,
+        pointHoverRadius: 8
+      }, {
+        label: 'Nivel Objetivo (5)',
+        data: [5, 5, 5, 5, 5, 5],
+        backgroundColor: 'rgba(16, 185, 129, 0.05)',
+        borderColor: '#10b981',
+        borderWidth: 1.5,
+        borderDash: [6, 4],
+        pointRadius: 0,
+        pointHoverRadius: 0
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: {
+        r: {
+          beginAtZero: false,
+          min: 1,
+          max: 5,
+          ticks: { stepSize: 1, font: { size: 10 }, backdropColor: 'transparent' },
+          pointLabels: { font: { size: 12, weight: '600' } },
+          grid: { color: '#e2e8f0' }
+        }
+      },
+      plugins: {
+        legend: {
+          position: 'bottom',
+          labels: { usePointStyle: true, padding: 20, font: { size: 11 } }
+        }
+      }
+    }
+  });
+
+  // Bar chart
+  const barCtx = document.getElementById('barChart').getContext('2d');
+  if (barChartInstance) barChartInstance.destroy();
+
+  barChartInstance = new Chart(barCtx, {
+    type: 'bar',
+    data: {
+      labels: dimNames,
+      datasets: [{
+        label: 'Puntuación',
+        data: dimScores,
+        backgroundColor: dimScores.map(s => {
+          const c = nivelColors[Math.min(s - 1, 4)];
+          return c + 'CC';
+        }),
+        borderColor: dimScores.map(s => nivelColors[Math.min(s - 1, 4)]),
+        borderWidth: 2,
+        borderRadius: 8,
+        borderSkipped: false
+      }]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: {
+        x: { min: 1, max: 5, ticks: { stepSize: 1 }, grid: { color: '#f1f5f9' } },
+        y: { ticks: { font: { size: 11, weight: '600' } }, grid: { display: false } }
+      },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: ctx => `Nivel ${ctx.raw} / 5`
+          }
+        }
+      }
+    }
+  });
+
+  // Mini cards
+  const miniContainer = document.getElementById('maturityMiniCards');
+  miniContainer.innerHTML = maturityDimensions.map((dim, i) => {
+    const s = scores[dim.id];
+    const color = nivelColors[Math.min(s - 1, 4)];
+    const bg = nivelBgColors[Math.min(s - 1, 4)];
+    return `
+      <div class="maturity-mini animate-in delay-${i % 3}" style="animation-fill-mode:both">
+        <div style="font-size:1.8rem">${dim.icon}</div>
+        <div class="mini-score" style="color:${color}">${s}</div>
+        <div class="mini-label">${dim.name}</div>
+        <div style="font-size:.7rem;color:var(--text-muted);margin-top:4px">${getLevelDesc(dim, s)}</div>
+      </div>
+    `;
+  }).join('');
+
+  // Recommendation
+  let recommendation = '';
+  if (avg < 2) {
+    recommendation = 'La operación es altamente manual y reactiva. Se recomienda iniciar con un <strong>diagnóstico detallado</strong> para mapear procesos y priorizar quick wins de digitalización. El foco debe estar en reducir dependencia de personas clave y errores por procesos informales.';
+  } else if (avg < 3) {
+    recommendation = 'Existe un nivel básico de digitalización pero con alta dependencia de herramientas aisladas. Se recomienda una <strong>fase de diseño de workflow</strong> para estandarizar procesos críticos e integrar sistemas, reduciendo doble digitación y mejorando trazabilidad.';
+  } else if (avg < 4) {
+    recommendation = 'La operación está parcialmente estructurada con algunas integraciones. Se recomienda un <strong>piloto de automatización</strong> sobre el workflow priorizado, con foco en dashboards de seguimiento, alertas automáticas y reducción de reprocesos.';
+  } else if (avg < 5) {
+    recommendation = 'La operación está bien integrada pero aún con oportunidades de automatización end-to-end. Se recomienda una <strong>implementación de automatización avanzada</strong> con OCR, bots internos y reportería en tiempo real para escalar sin fricción.';
+  } else {
+    recommendation = 'La operación está en un nivel óptimo de madurez digital. Se recomienda un <strong>acompañamiento mensual</strong> para mantener la excelencia operativa y explorar innovaciones incrementales.';
+  }
+  document.getElementById('recommendationText').innerHTML = recommendation;
+
+  // Roadmap
+  const roadmap = document.getElementById('roadmapSuggestion');
+  roadmap.innerHTML = `
+    <div class="card animate-in delay-2">
+      <h3 style="margin-bottom:12px">🗺️ Roadmap Sugerido</h3>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px">
+        <div style="padding:16px;background:#fef3c7;border-radius:10px">
+          <div style="font-weight:700;font-size:.85rem">Fase 1</div>
+          <div style="font-size:.78rem;color:var(--text-muted)">Diagnóstico pagado / diseño detallado</div>
+          <div style="font-size:.75rem;margin-top:6px;opacity:.8">4-6 semanas</div>
+          <div style="font-size:.72rem;margin-top:4px">Mapeo detallado · Especificación técnica · Roadmap validado</div>
+        </div>
+        <div style="padding:16px;background:#d1fae5;border-radius:10px">
+          <div style="font-weight:700;font-size:.85rem">Fase 2</div>
+          <div style="font-size:.78rem;color:var(--text-muted)">Piloto del workflow priorizado</div>
+          <div style="font-size:.75rem;margin-top:6px;opacity:.8">8-12 semanas</div>
+          <div style="font-size:.72rem;margin-top:4px">Prototipo funcional · Pruebas con usuarios · Ajustes</div>
+        </div>
+        <div style="padding:16px;background:#dbeafe;border-radius:10px">
+          <div style="font-weight:700;font-size:.85rem">Fase 3</div>
+          <div style="font-size:.78rem;color:var(--text-muted)">Escalamiento</div>
+          <div style="font-size:.75rem;margin-top:6px;opacity:.8">12+ semanas</div>
+          <div style="font-size:.72rem;margin-top:4px">Rollout completo · Capacitación · Mejora continua</div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function getLevelDesc(dim, score) {
+  if (score <= 2) return dim.level1;
+  if (score === 3) return dim.level3;
+  return dim.level5;
+}
+
+// ============================================================
+// DATA EXPORT
+// ============================================================
+
+function exportarDatos() {
+  const data = collectAllData();
+  const json = JSON.stringify(data, null, 2);
+  const blob = new Blob([json], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const fecha = new Date().toISOString().split('T')[0];
+  const empresa = currentClientData?.name || data.encuadre?.clienteEmpresa?.join(', ') || 'diagnostico';
+  a.href = url;
+  a.download = `diagnostico-digital_${empresa.replace(/\s+/g,'_')}_${fecha}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('Datos exportados como JSON', 'success');
+}
+
+function collectAllData() {
+  const data = {
+    metadata: {
+      fechaExportacion: new Date().toISOString(),
+      version: '2.1',
+      clientId: currentClientId,
+      clientName: currentClientData?.name || '',
+      diagnosticId: currentDiagnosticId
+    },
+    encuadre: {},
+    empresa: {},
+    procesos: {},
+    dolores: {},
+    workflow: {},
+    cierre: {},
+    madurez: {}
+  };
+
+  // Collect checkboxes by group
+  for (const [key, options] of Object.entries(optionSets)) {
+    const checked = [];
+    document.querySelectorAll(`input[name="${key}"]:checked`).forEach(cb => checked.push(cb.value));
+    data.encuadre = data.encuadre || {};
+
+    // Map to appropriate sections
+    if (['clienteEmpresa', 'noIncluye'].includes(key)) {
+      data.encuadre[key] = checked;
+    } else if (['tipoCliente', 'nivelCrecimiento', 'prioridadesEstrategicas'].includes(key)) {
+      data.empresa[key] = checked;
+    } else if (['criteriosObservados', 'senalesFriccion'].includes(key)) {
+      data.procesos[key] = checked;
+    } else if (['potencialDigitalizacion'].includes(key)) {
+      data.workflow[key] = checked;
+    } else if (['stackTecnologico', 'siguientePaso'].includes(key)) {
+      data.cierre[key] = checked;
+    }
+  }
+
+  // Collect text inputs
+  const textFields = {
+    encuadre: ['fechaSesion','consultor','participantes','duracion','objetivoSesion','expectativasCliente','notasEncuadre'],
+    empresa: ['descripcionEmpresa','queVende','principalesClientes','detalleTipoCliente','volumenOperacion','tamanoEquipo','sedes','momentoNegocio','planEmpresa','detallePrioridades'],
+    procesos: ['procesoSeleccionado','porQueCritico','detalleCriterios','nombreProcesoE2E','disparadorProceso','resultadoProceso','detalleFricciones'],
+    dolores: ['dolor1Desc','dolor1Tiempo','dolor1Economico','dolor1Riesgo','dolor1Inaccion','dolor2Desc','dolor2Tiempo','dolor2Economico','dolor2Riesgo','dolor2Inaccion','dolor3Desc','dolor3Tiempo','dolor3Economico','dolor3Riesgo','dolor3Inaccion','fraseTextual'],
+    workflow: ['workflowNombre','workflowProceso','workflowPorQue','workflowInicio','workflowFin','workflowAreas','workflowUsuarios','workflowVolumen','detallePotencial'],
+    cierre: ['detalleStack','sistemasClave','sponsor','decidePresupuesto','areasFasePagada','rangoPresupuestal','fechaSiguientePaso','notasCierre']
+  };
+
+  for (const [section, fields] of Object.entries(textFields)) {
+    fields.forEach(f => {
+      const el = document.getElementById(f);
+      if (el) data[section][f] = el.value;
+    });
+  }
+
+  // Radio buttons
+  ['apertura','integracion','presupuesto','timing','interes'].forEach(name => {
+    const checked = document.querySelector(`input[name="${name}"]:checked`);
+    if (checked) {
+      if (name === 'apertura') data.encuadre[name] = checked.value;
+      else data.cierre[name] = checked.value;
+    }
+  });
+
+  // Table data
+  const tableData = {};
+  document.querySelectorAll('input[data-field]').forEach(input => {
+    tableData[input.dataset.field] = input.value;
+  });
+  data.tableData = tableData;
+
+  // Maturity scores
+  const { scores, avg, nivelIdx } = getMaturityScores();
+  data.madurez = { scores, promedio: avg, nivel: nivelLabels[nivelIdx], nivelIdx };
+
+  return data;
+}
+
+async function guardarProgreso() {
+  if (!db) { showToast('Base de datos no disponible', 'error'); return; }
+
+  const data = collectAllData();
+  const { scores, avg, nivelIdx } = getMaturityScores();
+
+  const diagRecord = {
+    clientId: currentClientId || null,
+    clientName: currentClientData?.name || data.encuadre?.clienteEmpresa?.join(', ') || 'Sin cliente',
+    fecha: data.encuadre?.fechaSesion || new Date().toISOString().split('T')[0],
+    consultor: data.encuadre?.consultor || '',
+    madurezPromedio: avg,
+    madurezNivel: nivelLabels[nivelIdx],
+    madurezScores: scores,
+    formData: data,
+    createdAt: new Date().toISOString()
+  };
+
+  if (currentDiagnosticId) {
+    // Update existing diagnostic
+    const tx = db.transaction('diagnostics', 'readwrite');
+    const store = tx.objectStore('diagnostics');
+    const request = store.get(currentDiagnosticId);
+    request.onsuccess = () => {
+      const existing = request.result;
+      const updated = { ...existing, ...diagRecord, id: currentDiagnosticId };
+      store.put(updated);
+      showToast('Diagnóstico actualizado en la base de datos', 'success');
+    };
+  } else {
+    const newId = await saveDiagnostic(diagRecord);
+    currentDiagnosticId = newId;
+    showToast('Diagnóstico guardado en la base de datos', 'success');
+  }
+
+  // Also save to localStorage for quick recovery
+  localStorage.setItem('diagnostico_digital_progreso', JSON.stringify(data));
+}
+
+function cargarProgreso() {
+  const saved = localStorage.getItem('diagnostico_digital_progreso');
+  if (!saved) return false;
+  try {
+    const data = JSON.parse(saved);
+
+    if (data.metadata?.clientId) {
+      currentClientId = data.metadata.clientId;
+      currentDiagnosticId = data.metadata.diagnosticId || null;
+    }
+
+    // Restore text fields
+    const textFields = {
+      encuadre: ['fechaSesion','consultor','participantes','duracion','objetivoSesion','expectativasCliente','notasEncuadre'],
+      empresa: ['descripcionEmpresa','queVende','principalesClientes','detalleTipoCliente','volumenOperacion','tamanoEquipo','sedes','momentoNegocio','planEmpresa','detallePrioridades'],
+      procesos: ['procesoSeleccionado','porQueCritico','detalleCriterios','nombreProcesoE2E','disparadorProceso','resultadoProceso','detalleFricciones'],
+      dolores: ['dolor1Desc','dolor1Tiempo','dolor1Economico','dolor1Riesgo','dolor1Inaccion','dolor2Desc','dolor2Tiempo','dolor2Economico','dolor2Riesgo','dolor2Inaccion','dolor3Desc','dolor3Tiempo','dolor3Economico','dolor3Riesgo','dolor3Inaccion','fraseTextual'],
+      workflow: ['workflowNombre','workflowProceso','workflowPorQue','workflowInicio','workflowFin','workflowAreas','workflowUsuarios','workflowVolumen','detallePotencial'],
+      cierre: ['detalleStack','sistemasClave','sponsor','decidePresupuesto','areasFasePagada','rangoPresupuestal','fechaSiguientePaso','notasCierre']
+    };
+
+    for (const [section, fields] of Object.entries(textFields)) {
+      fields.forEach(f => {
+        const el = document.getElementById(f);
+        if (el && data[section] && data[section][f] !== undefined) el.value = data[section][f];
+      });
+    }
+
+    // Restore maturity scores
+    if (data.madurez && data.madurez.scores) {
+      for (const [dim, score] of Object.entries(data.madurez.scores)) {
+        const slider = document.querySelector(`.maturity-slider[data-dim="${dim}"]`);
+        if (slider) {
+          slider.value = score;
+          updateMaturitySlider(slider);
+        }
+      }
+    }
+
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+// ============================================================
+// CLIENT MANAGEMENT UI
+// ============================================================
+
+function showToast(msg, type) {
+  const existing = document.querySelector('.toast');
+  if (existing) existing.remove();
+  const toast = document.createElement('div');
+  toast.className = `toast ${type}`;
+  toast.textContent = msg;
+  document.body.appendChild(toast);
+  setTimeout(() => toast.remove(), 3000);
+}
+
+async function openClientModal() {
+  document.getElementById('clientModal').classList.add('open');
+  document.getElementById('clientFormBlock').style.display = 'none';
+  document.getElementById('btnSelectClient').style.display = currentStep === 0 ? 'inline-flex' : 'none';
+  await refreshClientList();
+}
+
+function closeClientModal() {
+  document.getElementById('clientModal').classList.remove('open');
+}
+
+async function refreshClientList() {
+  const clients = await getAllClients();
+  const listEl = document.getElementById('clientList');
+  const emptyEl = document.getElementById('clientEmpty');
+  const countEl = document.getElementById('clientCount');
+
+  countEl.textContent = `${clients.length} cliente${clients.length !== 1 ? 's' : ''}`;
+
+  if (clients.length === 0) {
+    listEl.innerHTML = '';
+    emptyEl.style.display = 'block';
+  } else {
+    emptyEl.style.display = 'none';
+    listEl.innerHTML = clients.map(c => `
+      <div class="client-item${c.id === currentClientId ? ' selected' : ''}">
+        <div class="client-item-info" onclick="editClient(${c.id})">
+          <strong>${esc(c.name)}</strong>
+          <span>${esc(c.tipo || 'Sin tipo')}${c.rubro ? ' · ' + esc(c.rubro) : ''}${c.contacto ? ' · ' + esc(c.contacto) : ''}</span>
+        </div>
+        <div class="client-item-actions">
+          <button class="btn-sm btn-sm-outline" onclick="event.stopPropagation();selectClientAndClose(${c.id})">✅</button>
+          <button class="btn-sm btn-sm-outline" onclick="event.stopPropagation();editClient(${c.id})">✏️</button>
+          <button class="btn-sm btn-sm-danger" onclick="event.stopPropagation();removeClient(${c.id})">🗑️</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  await refreshClientDropdown();
+}
+
+async function refreshClientDropdown() {
+  const clients = await getAllClients();
+  const sel = document.getElementById('currentClientSelect');
+  if (!sel) return;
+  const currentVal = sel.value;
+  sel.innerHTML = '<option value="">-- Seleccionar cliente --</option>' +
+    clients.map(c => `<option value="${c.id}"${String(c.id) === currentVal ? ' selected' : ''}>${esc(c.name)}${c.tipo ? ' (' + esc(c.tipo) + ')' : ''}</option>`).join('');
+
+  if (currentClientId) {
+    sel.value = currentClientId;
+    showClientDetail(currentClientId);
+  }
+}
+
+async function showClientDetail(clientId) {
+  const detailBlock = document.getElementById('clientDetailInfo');
+  const detailText = document.getElementById('clientDetailText');
+  if (!clientId) {
+    detailBlock.style.display = 'none';
+    return;
+  }
+  const client = await getClient(Number(clientId));
+  if (client) {
+    detailBlock.style.display = 'block';
+    const parts = [];
+    if (client.rubro) parts.push(`Rubro: ${client.rubro}`);
+    if (client.contacto) parts.push(`Contacto: ${client.contacto}`);
+    if (client.email) parts.push(`Email: ${client.email}`);
+    if (client.telefono) parts.push(`Tel: ${client.telefono}`);
+    detailText.textContent = parts.join(' · ') || 'Sin información adicional';
+  }
+}
+
+function onClientSelected() {
+  const val = document.getElementById('currentClientSelect').value;
+  if (val) {
+    currentClientId = Number(val);
+    getClient(currentClientId).then(c => { currentClientData = c; });
+    showClientDetail(currentClientId);
+  } else {
+    currentClientId = null;
+    currentClientData = null;
+    document.getElementById('clientDetailInfo').style.display = 'none';
+  }
+}
+
+async function selectClientFromModal() {
+  // The client is selected via the list clicks - this is a helper
+  closeClientModal();
+  onClientSelected();
+}
+
+async function selectClientAndClose(id) {
+  currentClientId = Number(id);
+  currentClientData = await getClient(currentClientId);
+  document.getElementById('currentClientSelect').value = id;
+  document.getElementById('clientDetailInfo').style.display = 'block';
+  showClientDetail(id);
+  closeClientModal();
+  showToast(`Cliente "${currentClientData.name}" seleccionado`, 'success');
+}
+
+function showNewClientForm() {
+  document.getElementById('editClientId').value = '';
+  document.getElementById('clientName').value = '';
+  document.getElementById('clientTipo').value = '';
+  document.getElementById('clientRubro').value = '';
+  document.getElementById('clientContacto').value = '';
+  document.getElementById('clientEmail').value = '';
+  document.getElementById('clientTelefono').value = '';
+  document.getElementById('clientNotas').value = '';
+  document.getElementById('clientModalTitle').textContent = '➕ Nuevo Cliente';
+  document.getElementById('clientFormBlock').style.display = 'block';
+}
+
+async function editClient(id) {
+  const client = await getClient(id);
+  if (!client) return;
+  document.getElementById('editClientId').value = client.id;
+  document.getElementById('clientName').value = client.name || '';
+  document.getElementById('clientTipo').value = client.tipo || '';
+  document.getElementById('clientRubro').value = client.rubro || '';
+  document.getElementById('clientContacto').value = client.contacto || '';
+  document.getElementById('clientEmail').value = client.email || '';
+  document.getElementById('clientTelefono').value = client.telefono || '';
+  document.getElementById('clientNotas').value = client.notas || '';
+  document.getElementById('clientModalTitle').textContent = `✏️ Editar: ${client.name}`;
+  document.getElementById('clientFormBlock').style.display = 'block';
+}
+
+function cancelClientEdit() {
+  document.getElementById('clientFormBlock').style.display = 'none';
+  document.getElementById('clientModalTitle').textContent = '👥 Gestionar Clientes';
+}
+
+async function saveClient() {
+  const name = document.getElementById('clientName').value.trim();
+  if (!name) { showToast('El nombre de la empresa es obligatorio', 'error'); return; }
+
+  const data = {
+    name,
+    tipo: document.getElementById('clientTipo').value,
+    rubro: document.getElementById('clientRubro').value.trim(),
+    contacto: document.getElementById('clientContacto').value.trim(),
+    email: document.getElementById('clientEmail').value.trim(),
+    telefono: document.getElementById('clientTelefono').value.trim(),
+    notas: document.getElementById('clientNotas').value.trim()
+  };
+
+  const editId = document.getElementById('editClientId').value;
+  if (editId) {
+    await updateClient(Number(editId), data);
+    showToast('Cliente actualizado correctamente', 'success');
+  } else {
+    const newId = await addClient(data);
+    showToast('Cliente creado correctamente', 'success');
+    // Auto-select new client
+    currentClientId = newId;
+    currentClientData = { ...data, id: newId };
+    document.getElementById('currentClientSelect').value = newId;
+    showClientDetail(newId);
+  }
+
+  cancelClientEdit();
+  await refreshClientList();
+}
+
+async function removeClient(id) {
+  const client = await getClient(id);
+  if (!confirm(`¿Eliminar el cliente "${client.name}"?\n\nEsta acción no se puede deshacer. Los diagnósticos asociados se mantendrán.`)) return;
+  await deleteClient(id);
+  if (currentClientId === id) {
+    currentClientId = null;
+    currentClientData = null;
+    document.getElementById('currentClientSelect').value = '';
+    document.getElementById('clientDetailInfo').style.display = 'none';
+  }
+  showToast('Cliente eliminado', 'success');
+  await refreshClientList();
+}
+
+function esc(str) {
+  if (!str) return '';
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+// ============================================================
+// DIAGNOSTIC HISTORY
+// ============================================================
+
+async function openDiagnosticHistory() {
+  document.getElementById('diagHistoryModal').classList.add('open');
+  await refreshDiagnosticHistory();
+}
+
+function closeDiagnosticHistory() {
+  document.getElementById('diagHistoryModal').classList.remove('open');
+}
+
+async function refreshDiagnosticHistory() {
+  const diagnostics = await getAllDiagnostics();
+  const container = document.getElementById('diagHistoryList');
+  diagnostics.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+  if (diagnostics.length === 0) {
+    container.innerHTML = '<div class="empty-state"><div class="empty-icon">📭</div><div><strong>No hay diagnósticos guardados</strong></div><div style="font-size:.82rem">Completa un diagnóstico y guárdalo para verlo aquí</div></div>';
+    return;
+  }
+
+  container.innerHTML = diagnostics.map(d => {
+    const fecha = d.fecha || (d.createdAt ? new Date(d.createdAt).toLocaleDateString('es-CL') : 'Sin fecha');
+    const avg = d.madurezPromedio || '?';
+    const nivel = d.madurezNivel || 'Sin evaluar';
+    const consultor = d.consultor || '—';
+    return `
+      <div class="diag-item">
+        <div class="diag-info">
+          <strong>${esc(d.clientName || 'Sin cliente')}</strong>
+          <div>📅 ${fecha} · 👤 ${esc(consultor)} · 📊 Madurez: ${avg}/5 — ${esc(nivel)}</div>
+        </div>
+        <div class="diag-actions">
+          <button class="btn-sm btn-sm-outline" onclick="loadDiagnosticFromDB(${d.id})" title="Cargar">📂</button>
+          <button class="btn-sm btn-sm-danger" onclick="removeDiagnostic(${d.id})" title="Eliminar">🗑️</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+async function removeDiagnostic(id) {
+  if (!confirm('¿Eliminar este diagnóstico? Esta acción no se puede deshacer.')) return;
+  await deleteDiagnostic(id);
+  if (currentDiagnosticId === id) currentDiagnosticId = null;
+  showToast('Diagnóstico eliminado', 'success');
+  await refreshDiagnosticHistory();
+}
+
+async function loadDiagnosticFromDB(id) {
+  const diag = await getDiagnostic(id);
+  if (!diag) { showToast('Diagnóstico no encontrado', 'error'); return; }
+
+  if (!confirm(`¿Cargar el diagnóstico de "${diag.clientName}" del ${diag.fecha || diag.createdAt}?\n\nSe reemplazará el contenido actual del formulario.`)) return;
+
+  currentDiagnosticId = diag.id;
+  currentClientId = diag.clientId || null;
+
+  // Restore form data
+  const fd = diag.formData || {};
+  if (fd.encuadre) restoreSection(fd.encuadre);
+  if (fd.empresa) restoreSection(fd.empresa);
+  if (fd.procesos) restoreSection(fd.procesos);
+  if (fd.dolores) restoreSection(fd.dolores);
+  if (fd.workflow) restoreSection(fd.workflow);
+  if (fd.cierre) restoreSection(fd.cierre);
+
+  // Restore table data
+  if (fd.tableData) {
+    for (const [field, value] of Object.entries(fd.tableData)) {
+      const el = document.querySelector(`[data-field="${field}"]`);
+      if (el) el.value = value;
+    }
+  }
+
+  // Restore maturity scores
+  if (fd.madurez && fd.madurez.scores) {
+    for (const [dim, score] of Object.entries(fd.madurez.scores)) {
+      const slider = document.querySelector(`.maturity-slider[data-dim="${dim}"]`);
+      if (slider) { slider.value = score; updateMaturitySlider(slider); }
+    }
+  }
+
+  // Restore client selector
+  if (diag.clientId) {
+    document.getElementById('currentClientSelect').value = diag.clientId;
+    showClientDetail(diag.clientId);
+    currentClientData = await getClient(diag.clientId);
+  }
+
+  // Restore checkbox groups (via optionSets)
+  for (const [key, options] of Object.entries(optionSets)) {
+    let checked;
+    if (['clienteEmpresa','noIncluye'].includes(key)) checked = fd.encuadre?.[key];
+    else if (['tipoCliente','nivelCrecimiento','prioridadesEstrategicas'].includes(key)) checked = fd.empresa?.[key];
+    else if (['criteriosObservados','senalesFriccion'].includes(key)) checked = fd.procesos?.[key];
+    else if (['potencialDigitalizacion'].includes(key)) checked = fd.workflow?.[key];
+    else if (['stackTecnologico','siguientePaso'].includes(key)) checked = fd.cierre?.[key];
+    if (checked && Array.isArray(checked)) {
+      document.querySelectorAll(`input[name="${key}"]`).forEach(cb => {
+        cb.checked = checked.includes(cb.value);
+      });
+    }
+  }
+
+  // Restore radio buttons
+  const radioMap = { apertura: 'encuadre', integracion: 'cierre', presupuesto: 'cierre', timing: 'cierre', interes: 'cierre' };
+  for (const [name, section] of Object.entries(radioMap)) {
+    const val = fd[section]?.[name];
+    if (val) {
+      const radio = document.querySelector(`input[name="${name}"][value="${val}"]`);
+      if (radio) radio.checked = true;
+    }
+  }
+
+  closeDiagnosticHistory();
+  dashboardBuilt = false;
+  goToStep(0);
+  showToast(`Diagnóstico de "${diag.clientName}" cargado`, 'success');
+}
+
+function restoreSection(sectionData) {
+  for (const [key, value] of Object.entries(sectionData)) {
+    const el = document.getElementById(key);
+    if (el) {
+      if (el.type === 'checkbox') continue;
+      el.value = value || '';
+    }
+  }
+}
+
+// ============================================================
+// INITIALIZATION
+// ============================================================
+
+async function init() {
+  // Initialize IndexedDB
+  try {
+    await openDB();
+    console.log('✅ IndexedDB initialized');
+  } catch (e) {
+    console.error('❌ IndexedDB failed, falling back to localStorage only', e);
+  }
+
+  // Build option pills
+  for (const [id, options] of Object.entries(optionSets)) {
+    renderOptionPills(id, options, id);
+  }
+
+  // Build tables
+  buildProcessTable();
+  buildFlujoTable();
+  buildDoloresTable();
+  buildEstadoDeseadoTable();
+
+  // Build maturity section
+  buildMaturitySection();
+
+  // Step indicators
+  buildStepIndicators();
+  updateStepUI();
+
+  // Refresh client dropdown from DB
+  if (db) await refreshClientDropdown();
+
+  // Restore client selection from saved progress
+  const savedRaw = localStorage.getItem('diagnostico_digital_progreso');
+  if (savedRaw) {
+    try {
+      const saved = JSON.parse(savedRaw);
+      if (saved.metadata?.clientId) {
+        currentClientId = saved.metadata.clientId;
+        currentDiagnosticId = saved.metadata.diagnosticId || null;
+        document.getElementById('currentClientSelect').value = saved.metadata.clientId;
+        if (db) {
+          currentClientData = await getClient(saved.metadata.clientId);
+          showClientDetail(saved.metadata.clientId);
+        }
+      }
+    } catch (e) {}
+  }
+
+  // Add keyboard navigation
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      closeClientModal();
+      closeDiagnosticHistory();
+    }
+    if (e.key === 'ArrowRight' && !e.target.closest('input,textarea,select') && !document.querySelector('.modal-overlay.open')) {
+      nextStep();
+    } else if (e.key === 'ArrowLeft' && !e.target.closest('input,textarea,select') && !document.querySelector('.modal-overlay.open')) {
+      prevStep();
+    }
+  });
+
+  // Close modals on overlay click
+  document.getElementById('clientModal').addEventListener('click', function(e) { if (e.target === this) closeClientModal(); });
+  document.getElementById('diagHistoryModal').addEventListener('click', function(e) { if (e.target === this) closeDiagnosticHistory(); });
+
+  // Try to restore saved progress
+  const restored = cargarProgreso();
+  if (restored) {
+    setTimeout(() => {
+      if (confirm('Se encontró progreso guardado. ¿Quieres continuar donde lo dejaste?')) {
+        // Already loaded
+      } else {
+        localStorage.removeItem('diagnostico_digital_progreso');
+        location.reload();
+      }
+    }, 500);
+  }
+
+  console.log('✅ Diagnóstico de Digitalización v2.1 — Listo');
+  console.log('🏢 DB: clientes y diagnósticos');
+  console.log('📊 Completa las secciones y ve al paso 7 para el Índice de Madurez');
+  console.log('💡 Tip: usa ← → para navegar entre pasos');
+}
+
+document.addEventListener('DOMContentLoaded', init);
+</script>
+
+</body>
+</html>

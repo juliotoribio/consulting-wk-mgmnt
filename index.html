@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Diagnóstico de Digitalización & Madurez Operativa</title>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 <style>
 :root {
   --primary: #2563eb;
@@ -1121,8 +1123,9 @@ input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.1); border-
   </div>
 
   <div class="btn-group" style="justify-content:center;gap:16px;flex-wrap:wrap">
-    <button class="btn btn-outline" onclick="window.print()">🖨️ Imprimir / Guardar PDF</button>
-    <button class="btn btn-success btn-lg" id="btnExportar" onclick="exportarDatos()">📥 Exportar datos del diagnóstico</button>
+    <button class="btn btn-outline" onclick="exportToExcel()" title="Descargar en Excel (.xlsx)">📊 Descargar Excel</button>
+    <button class="btn btn-outline" onclick="exportToPDF()" title="Descargar informe en PDF">📄 Descargar PDF</button>
+    <button class="btn btn-ghost btn-sm" onclick="exportarDatos()" title="Exportar en JSON">📥 JSON</button>
   </div>
 </section>
 
@@ -1849,6 +1852,307 @@ function exportarDatos() {
   a.click();
   URL.revokeObjectURL(url);
   showToast('Datos exportados como JSON', 'success');
+}
+
+// ============================================================
+// EXCEL EXPORT
+// ============================================================
+
+function exportToExcel() {
+  const data = collectAllData();
+  const fecha = new Date().toISOString().split('T')[0];
+  const empresa = (currentClientData?.name || 'diagnostico').replace(/\s+/g, '_');
+  const { scores, avg, nivelIdx } = getMaturityScores();
+
+  const wb = XLSX.utils.book_new();
+
+  // Sheet 1: Resumen Ejecutivo
+  const resumen = [
+    ['RESUMEN EJECUTIVO - DIAGNÓSTICO DE DIGITALIZACIÓN', '', ''],
+    ['', '', ''],
+    ['Empresa', currentClientData?.name || '—', ''],
+    ['Fecha', data.encuadre?.fechaSesion || fecha, ''],
+    ['Consultor', data.encuadre?.consultor || '—', ''],
+    ['Índice de Madurez', avg.toFixed(1) + ' / 5', ''],
+    ['Nivel', nivelLabels[nivelIdx], ''],
+    ['', '', ''],
+    ['DIMENSIÓN', 'PUNTAJE', 'DESCRIPCIÓN'],
+    ...maturityDimensions.map(d => [d.name, scores[d.id], getLevelDesc(d, scores[d.id])])
+  ];
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(resumen), 'Resumen');
+
+  // Sheet 2: Mapa de Madurez
+  const madurezSheet = [
+    ['DIMENSIÓN', 'NIVEL 1', 'NIVEL 3', 'NIVEL 5', 'PUNTAJE ACTUAL'],
+    ...maturityDimensions.map(d => [d.name, d.level1, d.level3, d.level5, scores[d.id]])
+  ];
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(madurezSheet), 'Madurez');
+
+  // Sheet 3: Encuadre
+  const encData = data.encuadre || {};
+  const enc = [
+    ['Campo', 'Valor'],
+    ['Fecha', encData.fechaSesion || ''],
+    ['Consultor', encData.consultor || ''],
+    ['Participantes', encData.participantes || ''],
+    ['Duración', encData.duracion || ''],
+    ['Objetivo de la sesión', encData.objetivoSesion || ''],
+    ['Expectativas del cliente', encData.expectativasCliente || ''],
+    ['No incluye', (encData.noIncluye || []).join('; ')],
+    ['Apertura del cliente', encData.apertura || ''],
+    ['Notas', encData.notasEncuadre || '']
+  ];
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(enc), 'Encuadre');
+
+  // Sheet 4: Empresa
+  const empData = data.empresa || {};
+  const emp = [
+    ['Campo', 'Valor'],
+    ['Descripción', empData.descripcionEmpresa || ''],
+    ['Qué vende', empData.queVende || ''],
+    ['Principales clientes', empData.principalesClientes || ''],
+    ['Tipo de cliente', (empData.tipoCliente || []).join('; ')],
+    ['Detalle tipo cliente', empData.detalleTipoCliente || ''],
+    ['Volumen de operación', empData.volumenOperacion || ''],
+    ['Tamaño equipo', empData.tamanoEquipo || ''],
+    ['Sedes', empData.sedes || ''],
+    ['Nivel crecimiento', (empData.nivelCrecimiento || []).join('; ')],
+    ['Momento del negocio', empData.momentoNegocio || ''],
+    ['Plan 1-3 años', empData.planEmpresa || ''],
+    ['Prioridades', (empData.prioridadesEstrategicas || []).join('; ')],
+    ['Detalle prioridades', empData.detallePrioridades || '']
+  ];
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(emp), 'Empresa');
+
+  // Sheet 5: Procesos
+  const procData = data.procesos || {};
+  const proc = [
+    ['Campo', 'Valor'],
+    ['Proceso seleccionado', procData.procesoSeleccionado || ''],
+    ['Por qué es crítico', procData.porQueCritico || ''],
+    ['Criterios observados', (procData.criteriosObservados || []).join('; ')],
+    ['Detalle criterios', procData.detalleCriterios || ''],
+    ['Nombre proceso (E2E)', procData.nombreProcesoE2E || ''],
+    ['Disparador', procData.disparadorProceso || ''],
+    ['Resultado esperado', procData.resultadoProceso || ''],
+    ['Señales de fricción', (procData.senalesFriccion || []).join('; ')],
+    ['Detalle fricciones', procData.detalleFricciones || '']
+  ];
+
+  // Add flujo table
+  if (data.tableData) {
+    proc.push(['', '']);
+    proc.push(['FLUJO ACTUAL', '']);
+    proc.push(['Paso', 'Actividad', 'Responsable', 'Herramienta', 'Entrada', 'Salida', 'Dolor']);
+    for (let i = 1; i <= 7; i++) {
+      const row = [
+        i,
+        data.tableData['flujoActividad' + i] || '',
+        data.tableData['flujoResponsable' + i] || '',
+        data.tableData['flujoHerramienta' + i] || '',
+        data.tableData['flujoEntrada' + i] || '',
+        data.tableData['flujoSalida' + i] || '',
+        data.tableData['flujoDolor' + i] || ''
+      ];
+      if (row.some(c => c !== '' && c !== undefined)) proc.push(row);
+    }
+  }
+
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(proc), 'Procesos');
+
+  // Sheet 6: Dolores
+  const dolData = data.dolores || {};
+  const dol = [
+    ['RANKING DE DOLORES', '', '', '', ''],
+    ['#', 'Dolor', 'Proceso', 'Área', 'Severidad'],
+  ];
+  if (data.tableData) {
+    for (let i = 1; i <= 3; i++) {
+      const sev = data.tableData['dolorSev' + i] || '';
+      const desc = data.tableData['dolorRank' + i] || '';
+      const proc = data.tableData['dolorProc' + i] || '';
+      const area = data.tableData['dolorArea' + i] || '';
+      if (desc || proc || area) dol.push([i, desc, proc, area, sev]);
+    }
+  }
+  dol.push(['', '', '', '', '']);
+  dol.push(['CUANTIFICACIÓN', '', '', '', '']);
+  for (let i = 1; i <= 3; i++) {
+    dol.push([`Dolor #${i}`, '', '', '', '']);
+    dol.push(['Descripción', dolData['dolor' + i + 'Desc'] || '', '', '', '']);
+    dol.push(['Costo en tiempo', dolData['dolor' + i + 'Tiempo'] || '', '', '', '']);
+    dol.push(['Costo económico', dolData['dolor' + i + 'Economico'] || '', '', '', '']);
+    dol.push(['Costo en riesgo', dolData['dolor' + i + 'Riesgo'] || '', '', '', '']);
+    dol.push(['Costo de inacción', dolData['dolor' + i + 'Inaccion'] || '', '', '', '']);
+    dol.push(['', '', '', '', '']);
+  }
+  dol.push(['Frase textual del cliente', dolData.fraseTextual || '', '', '', '']);
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(dol), 'Dolores');
+
+  // Sheet 7: Workflow
+  const wfData = data.workflow || {};
+  const wf = [
+    ['Campo', 'Valor'],
+    ['Nombre workflow', wfData.workflowNombre || ''],
+    ['Proceso asociado', wfData.workflowProceso || ''],
+    ['Justificación', wfData.workflowPorQue || ''],
+    ['Inicio', wfData.workflowInicio || ''],
+    ['Fin', wfData.workflowFin || ''],
+    ['Áreas involucradas', wfData.workflowAreas || ''],
+    ['Usuarios', wfData.workflowUsuarios || ''],
+    ['Volumen', wfData.workflowVolumen || ''],
+    ['Potencial digitalización', (wfData.potencialDigitalizacion || []).join('; ')],
+    ['Detalle potencial', wfData.detallePotencial || '']
+  ];
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(wf), 'Workflow');
+
+  // Sheet 8: Cierre
+  const cieData = data.cierre || {};
+  const cie = [
+    ['Campo', 'Valor'],
+    ['Stack tecnológico', (cieData.stackTecnologico || []).join('; ')],
+    ['Detalle stack', cieData.detalleStack || ''],
+    ['Sistemas clave', cieData.sistemasClave || ''],
+    ['Integración', cieData.integracion || ''],
+    ['Sponsor', cieData.sponsor || ''],
+    ['Decide presupuesto', cieData.decidePresupuesto || ''],
+    ['Áreas fase pagada', cieData.areasFasePagada || ''],
+    ['Presupuesto', cieData.presupuesto || ''],
+    ['Rango presupuestal', cieData.rangoPresupuestal || ''],
+    ['Timing', cieData.timing || ''],
+    ['Interés', cieData.interes || ''],
+    ['Siguiente paso', (cieData.siguientePaso || []).join('; ')],
+    ['Fecha siguiente paso', cieData.fechaSiguientePaso || ''],
+    ['Notas cierre', cieData.notasCierre || '']
+  ];
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(cie), 'Cierre');
+
+  XLSX.writeFile(wb, `diagnostico-digital_${empresa}_${fecha}.xlsx`);
+  showToast('Excel descargado correctamente', 'success');
+}
+
+// ============================================================
+// PDF EXPORT
+// ============================================================
+
+async function exportToPDF() {
+  const empresa = currentClientData?.name || 'Diagnóstico';
+  const fecha = new Date().toLocaleDateString('es-CL');
+  const { scores, avg, nivelIdx } = getMaturityScores();
+  const recomendacion = getRecomendacionText(avg);
+
+  // Build a clean printable report
+  const reportHTML = `
+    <div style="font-family:'Segoe UI',sans-serif;padding:40px;max-width:800px;margin:0 auto;color:#1e293b">
+      <div style="text-align:center;margin-bottom:30px;border-bottom:3px solid #2563eb;padding-bottom:20px">
+        <h1 style="color:#0f172a;margin:0 0 6px">Diagnóstico de Digitalización</h1>
+        <p style="color:#64748b;font-size:14px;margin:0">Automatización de Workflow · Índice de Madurez Operativa</p>
+      </div>
+
+      <div style="display:flex;justify-content:space-between;margin-bottom:30px;flex-wrap:wrap;gap:16px">
+        <div><strong>Empresa:</strong> ${empresa}</div>
+        <div><strong>Fecha:</strong> ${fecha}</div>
+        <div><strong>Consultor:</strong> ${document.getElementById('consultor')?.value || '—'}</div>
+      </div>
+
+      <div style="background:#f0fdf4;border-radius:12px;padding:24px;text-align:center;margin-bottom:30px;border:2px solid #10b981">
+        <div style="font-size:13px;color:#64748b;margin-bottom:4px">ÍNDICE DE MADUREZ OPERATIVA</div>
+        <div style="font-size:64px;font-weight:800;color:${nivelColors[nivelIdx]};line-height:1">${avg.toFixed(1)}<span style="font-size:28px">/5</span></div>
+        <div style="font-size:16px;font-weight:700;color:${nivelColors[nivelIdx]};margin-top:8px">${nivelLabels[nivelIdx]}</div>
+      </div>
+
+      <h3 style="color:#0f172a;margin-top:30px">Puntuación por Dimensión</h3>
+      <table style="width:100%;border-collapse:collapse;margin-bottom:30px">
+        <tr style="background:#f1f5f9">
+          <th style="padding:10px;text-align:left;font-size:12px;text-transform:uppercase">Dimensión</th>
+          <th style="padding:10px;text-align:center;font-size:12px;text-transform:uppercase">Puntaje</th>
+          <th style="padding:10px;text-align:left;font-size:12px;text-transform:uppercase">Nivel</th>
+        </tr>
+        ${maturityDimensions.map((d, i) => {
+          const s = scores[d.id];
+          const color = nivelColors[Math.min(s-1, 4)];
+          return `
+            <tr style="border-bottom:1px solid #e2e8f0">
+              <td style="padding:10px;font-weight:600">${d.icon} ${d.name}</td>
+              <td style="padding:10px;text-align:center;font-weight:700;color:${color};font-size:20px">${s}</td>
+              <td style="padding:10px;font-size:13px;color:#64748b">${getLevelDesc(d, s)}</td>
+            </tr>
+          `;
+        }).join('')}
+      </table>
+
+      <h3 style="color:#0f172a;margin-top:30px">Potencial de Digitalización</h3>
+      <div style="background:#fef3c7;border-radius:10px;padding:20px;margin-bottom:20px">
+        <p style="margin:0;font-size:14px;line-height:1.7">${recomendacion}</p>
+      </div>
+
+      <h3 style="color:#0f172a;margin-top:30px">Roadmap Sugerido</h3>
+      <div style="display:flex;gap:12px;flex-wrap:wrap">
+        <div style="flex:1;min-width:180px;background:#fef3c7;padding:16px;border-radius:10px">
+          <strong>Fase 1</strong><br>
+          <span style="font-size:13px;color:#64748b">Diagnóstico pagado / diseño</span><br>
+          <span style="font-size:12px;color:#94a3b8">4-6 semanas</span>
+        </div>
+        <div style="flex:1;min-width:180px;background:#d1fae5;padding:16px;border-radius:10px">
+          <strong>Fase 2</strong><br>
+          <span style="font-size:13px;color:#64748b">Piloto del workflow</span><br>
+          <span style="font-size:12px;color:#94a3b8">8-12 semanas</span>
+        </div>
+        <div style="flex:1;min-width:180px;background:#dbeafe;padding:16px;border-radius:10px">
+          <strong>Fase 3</strong><br>
+          <span style="font-size:13px;color:#64748b">Escalamiento</span><br>
+          <span style="font-size:12px;color:#94a3b8">12+ semanas</span>
+        </div>
+      </div>
+
+      <div style="margin-top:30px;padding:20px;background:#f8fafc;border-radius:10px;font-size:13px;color:#64748b">
+        <strong>Dolores principales:</strong>
+        ${[1,2,3].map(i => {
+          const d = document.querySelector(`[data-field="dolorRank${i}"]`);
+          return d?.value ? `<li>${d.value}</li>` : '';
+        }).join('')}
+      </div>
+
+      <div style="margin-top:40px;padding-top:20px;border-top:1px solid #e2e8f0;text-align:center;font-size:12px;color:#94a3b8">
+        Documento generado automáticamente · Diagnóstico Free v2.1 · ${new Date().toISOString().split('T')[0]}
+      </div>
+    </div>
+  `;
+
+  // Create a temp container, render PDF
+  const container = document.createElement('div');
+  container.innerHTML = reportHTML;
+  container.style.position = 'absolute';
+  container.style.left = '-9999px';
+  container.style.top = '0';
+  container.style.width = '800px';
+  container.style.background = '#fff';
+  document.body.appendChild(container);
+
+  try {
+    await html2pdf().set({
+      margin: [10, 10, 10, 10],
+      filename: `diagnostico-digital_${empresa.replace(/\s+/g,'_')}_${fecha.replace(/\//g,'-')}.pdf`,
+      image: { type: 'jpeg', quality: 0.95 },
+      html2canvas: { scale: 2, useCORS: true, logging: false },
+      jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+      pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
+    }).from(container).save();
+    showToast('PDF descargado correctamente', 'success');
+  } catch (e) {
+    showToast('Error al generar PDF. Revisa la consola.', 'error');
+    console.error('PDF error:', e);
+  }
+
+  document.body.removeChild(container);
+}
+
+function getRecomendacionText(avg) {
+  if (avg < 2) return 'La operación es altamente manual y reactiva. Se recomienda iniciar con un diagnóstico detallado para mapear procesos y priorizar quick wins de digitalización. El foco debe estar en reducir dependencia de personas clave y errores por procesos informales.';
+  if (avg < 3) return 'Existe un nivel básico de digitalización pero con alta dependencia de herramientas aisladas. Se recomienda una fase de diseño de workflow para estandarizar procesos críticos e integrar sistemas, reduciendo doble digitación y mejorando trazabilidad.';
+  if (avg < 4) return 'La operación está parcialmente estructurada con algunas integraciones. Se recomienda un piloto de automatización sobre el workflow priorizado, con foco en dashboards de seguimiento, alertas automáticas y reducción de reprocesos.';
+  if (avg < 5) return 'La operación está bien integrada pero aún con oportunidades de automatización end-to-end. Se recomienda una implementación de automatización avanzada con OCR, bots internos y reportería en tiempo real para escalar sin fricción.';
+  return 'La operación está en un nivel óptimo de madurez digital. Se recomienda un acompañamiento mensual para mantener la excelencia operativa y explorar innovaciones incrementales.';
 }
 
 function collectAllData() {
